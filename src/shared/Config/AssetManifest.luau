@@ -39,42 +39,47 @@ export type RetroPropSelection = {
 }
 
 local AssetManifest = {
-	-- How large placed furniture renders relative to its authored size (owner
-	-- request 2026-07-22: everything read too small next to a character). It
-	-- multiplies BOTH `height` and `maxSpan` so pieces grow uniformly, and the
-	-- procedural greybox fallback scales by the same figure so a failed asset
-	-- still matches its neighbours. Grid footprints are NOT scaled — a piece
-	-- may now overhang its cells, which is what makes a set look furnished
-	-- rather than parked on tiles.
-	-- 1.5 → 1.8 → 2.2 on 2026-08-06 (owner asked twice: "put all decoration bigger
-	-- so i can see it well"). This is the single knob for it — every placed piece
-	-- and the greybox fallback read it, so nudge this one number rather than
-	-- editing per-item heights. Past roughly 2.5 pieces start visibly overlapping
-	-- their neighbours, since grid footprints deliberately do NOT scale with it.
-	displayScale = 2.2,
+	-- MEASURED AGAINST A PLAYER, 2026-08-06.
+	--
+	-- This used to be a global multiplier on every `height` and `maxSpan`, nudged
+	-- 1.5 → 1.8 → 2.2 chasing "make it bigger". That was the wrong instrument: it
+	-- scaled a chair and a wall clock by the same factor and had no idea what
+	-- either was, so the café ended up with a painting **305% of a person's
+	-- height**, a table at 185% and a chair at 123% — furniture taller than the
+	-- customers sitting on it.
+	--
+	-- It is now **1.0**, and every `height` below is the piece's REAL rendered
+	-- height in studs. A player measures 5.90 studs (R15) and reads as ~1.75 m, so
+	-- 1 metre ≈ 3.37 studs — every figure below is a real-world dimension put
+	-- through that. A chair is 0.90 m, a table 0.75 m, a counter 1.10 m.
+	--
+	-- Keep it at 1.0. If something needs resizing, change THAT piece's height to
+	-- the real dimension it should have; a global multiplier cannot know the
+	-- difference between a stool and a lamp post.
+	displayScale = 1.0,
 
 	-- Furniture: replaces the matching catalogId's procedural builder when the
 	-- template loads. Keys MUST match Config/Furniture catalog ids. Heights are
-	-- chosen so pieces read at a consistent human scale (a seated customer is
-	-- ~5 studs; chair seat ~1.6, counter ~3.8, oven a taller hero piece).
+	-- REAL-WORLD heights in studs at 3.37 studs per metre, so every piece stands
+	-- correctly beside a 5.90-stud player. Nothing here is a fudge factor.
 	furniture = {
 		coffee_machine = {
 			assetId = 122811151607354,
 			name = "Coffee Machine Espresso (Crazer1Shifteru1Soni)",
-			height = 3.6,
-			maxSpan = 4.6,
+			height = 2.53,
+			maxSpan = 10.1,
 		},
 		oven = {
 			assetId = 2866867999,
 			name = "Ze pizza oven (Frenzzyy)",
-			height = 5.2,
-			maxSpan = 8,
+			height = 5.39,
+			maxSpan = 17.6,
 		},
 		counter = {
 			assetId = 8509855137,
 			name = "Counter and Cash Register (oceanicwavss)",
-			height = 3.8,
-			maxSpan = 24,
+			height = 3.71,
+			maxSpan = 52.8,
 			yaw = 90, -- native long axis is on Z; rotate it onto the wide X span
 			-- Stretch wider without making it taller (owner request). Measured in
 			-- Studio: the normalised counter body is 9.38 studs long before this
@@ -83,13 +88,11 @@ local AssetManifest = {
 			-- old 2.1 it spanned only 19.7 studs, which left the espresso machine
 			-- (placed at the footprint's right edge) hanging off the counter end.
 			--
-			-- Divided by displayScale because `widen` is applied AFTER the
-			-- uniform scale, so it multiplies it: a service bar's LENGTH is
-			-- defined by its 6-cell footprint, not by how chunky everything
-			-- else got. Measured without this: 36 studs inside a 24-stud
-			-- footprint, overhanging 6 studs at each end. maxSpan cannot fix
-			-- this - it clamps before widen and never binds here.
-			widen = 2.56 / 1.5,
+			-- A service bar's LENGTH is set by its 6-cell footprint, not by its
+			-- height, so this stretches the long axis only. It used to be divided
+			-- by the old global displayScale to undo it; with that gone it is
+			-- simply the multiplier that fills 24 studs.
+			widen = 2.6,
 			-- The body imports only ~3.1 studs deep inside a 4-stud cell, so
 			-- appliances standing on it hung off the front and back. Fills the
 			-- cell depth instead (KNOWN_ISSUES: "needs a `deepen` companion").
@@ -98,114 +101,118 @@ local AssetManifest = {
 		chair_wood = {
 			assetId = 14269301866,
 			name = "Realistic Chair (Chuba7)",
-			height = 3.3,
-			maxSpan = 3.4,
+			height = 3.03,
+			maxSpan = 7.5,
 			yaw = 180, -- native back is -Z; flip it to match the game's +Z chair back
 		},
 		-- Priorité 4 interior (owner haul 2026-07-17):
 		painting_wall = {
 			assetId = 100568868323466,
 			name = "Desert Painting (owner pick)",
-			height = 3.2,
-			maxSpan = 7.4,
+			height = 2.02,
+			maxSpan = 16.3,
 			liftY = 4.6,
 		},
 		menu_board = {
 			assetId = 105938474697422,
 			name = "Cafe Menu Board",
-			height = 4.2,
-			maxSpan = 3.6,
+			height = 3.71,
+			maxSpan = 7.9,
 		},
 		ceiling_lamp = {
 			assetId = 98590526337131,
 			name = "Ceiling Lamp Modern",
-			height = 1.9,
-			maxSpan = 3.4,
+			height = 1.52,
+			maxSpan = 7.5,
 			liftY = 8.2,
 		},
 		shelf_plants = {
 			assetId = 115524597372020,
 			name = "Garden Shelf Decor",
-			height = 5.2,
-			maxSpan = 7.4,
+			height = 1.52,
+			maxSpan = 16.3,
 		},
 		shelf_wall = {
 			assetId = 71513583918977,
 			name = "Wall Shelf Bookshelf",
-			height = 2.6,
-			maxSpan = 7.4,
+			height = 1.35,
+			maxSpan = 16.3,
 			liftY = 4.6,
 		},
 		wall_clock = {
 			assetId = 121238777618172,
 			name = "Regulator Wall Clock",
-			height = 3.4,
-			maxSpan = 3.4,
+			height = 1.18,
+			maxSpan = 7.5,
 			liftY = 5.6,
 		},
 		curtains = {
 			assetId = 129812037524677,
 			name = "Window Curtains",
-			height = 5,
-			maxSpan = 7.4,
+			height = 5.73,
+			maxSpan = 16.3,
 			liftY = 2.6,
 		},
 		booth_diner = {
 			assetId = 8740051429,
 			name = "Diner Booth",
-			height = 3.6,
-			maxSpan = 11.4,
+			height = 4.04,
+			maxSpan = 25.1,
 		},
 		bar_stool = {
 			assetId = 127833501873867,
 			name = "Bar Stool",
-			height = 2.6,
-			maxSpan = 3.2,
+			height = 3.37,
+			maxSpan = 7.0,
 		},
 		coat_rack = {
 			assetId = 18647331589,
 			name = "Coat Hanger",
-			height = 4.6,
-			maxSpan = 3.2,
+			height = 5.73,
+			maxSpan = 7.0,
 		},
 		cake_display = {
 			assetId = 175775615,
 			name = "Cake Display Case",
-			height = 2.9,
-			maxSpan = 7.4,
+			height = 4.55,
+			maxSpan = 16.3,
 		},
 		-- Owner haul 2026-07-19 — the last 5 greybox shop items get real models.
 		prep_station = {
 			assetId = 100119851703802,
 			name = "Kitchen Counter/Prep (owner pick)",
-			height = 3.6,
-			maxSpan = 7.6,
+			height = 3.2,
+			maxSpan = 16.7,
 		},
 		table_round = {
 			assetId = 2052055475,
 			name = "Glass Table (owner pick)",
-			height = 3,
+			height = 2.53,
 			-- One cell wide, matching the 1x1 footprint (displayScale then
 			-- grows it to fill the space between the chairs).
-			maxSpan = 3.4,
+			maxSpan = 7.5,
 		},
 		plant_small = {
 			assetId = 111366669245364,
 			name = "Low Poly Potted Plant",
-			height = 3.4,
-			maxSpan = 3.4,
+			height = 2.36,
+			maxSpan = 7.5,
 		},
 		lamp_floor = {
 			assetId = 101194656934237,
 			name = "Floor Lamp (owner pick)",
-			height = 4.8,
-			maxSpan = 3.2,
+			height = 5.22,
+			maxSpan = 7.0,
 		},
 		rug_round = {
 			assetId = 12141085266,
 			name = "KotSS Carpet (owner pick)",
-			height = 0.4,
-			maxSpan = 7.6,
+			height = 0.1,
+			-- A rug is the one piece sized by SPAN, not height (`flat`), so maxSpan IS
+			-- its diameter. Scaling it with the old global multiplier left it 16.7
+			-- studs across a 2x2 (8-stud) footprint — a rug wider than the room's
+			-- walkway. 9.5 gives the slight overhang a rug should have under a table.
+			maxSpan = 9.5,
 			flat = true,
 		},
 		-- ————— Owner haul 2026-08-06 —————
@@ -214,15 +221,15 @@ local AssetManifest = {
 		painting_classic = {
 			assetId = 13018552064,
 			name = "Painting (Creator Store, owner pick)",
-			height = 3.4,
-			maxSpan = 7.4,
+			height = 2.02,
+			maxSpan = 16.3,
 			liftY = 4.6,
 		},
 		painting_spirit = {
 			assetId = 5109258069,
 			name = "Spirit Painting (Creator Store, owner pick)",
-			height = 3.2,
-			maxSpan = 7.4,
+			height = 2.02,
+			maxSpan = 16.3,
 			liftY = 4.6,
 			-- Imports thin-on-Z; painting_wall and the rest are thin-on-X, so turn
 			-- it to match or it hangs edge-on to the wall (measured).
@@ -231,15 +238,15 @@ local AssetManifest = {
 		painting_floppa = {
 			assetId = 9561643580,
 			name = "Floppa Painting (Creator Store, owner pick)",
-			height = 3.4,
-			maxSpan = 7.4,
+			height = 2.02,
+			maxSpan = 16.3,
 			liftY = 4.6,
 		},
 		painting_rock = {
 			assetId = 8778226356,
 			name = "The Rock Painting (Creator Store, owner pick)",
-			height = 3.4,
-			maxSpan = 7.4,
+			height = 2.02,
+			maxSpan = 16.3,
 			liftY = 4.6,
 			-- No yaw: it imports thin-on-X, which is already the pose painting_wall
 			-- hangs in. Turning it would be the thing that puts it edge-on.
@@ -247,32 +254,32 @@ local AssetManifest = {
 		menu_cafe = {
 			assetId = 73299412019596,
 			name = "Cafe Menu Decor (Creator Store, owner pick)",
-			height = 4.2,
-			maxSpan = 6.6,
+			height = 3.03,
+			maxSpan = 14.5,
 		},
 		table_bistro = {
 			assetId = 530919922,
 			name = "Table and Chair (Creator Store, owner pick)",
-			height = 3.2,
-			maxSpan = 3.6,
+			height = 2.53,
+			maxSpan = 7.9,
 		},
 		table_cloth = {
 			assetId = 92963919667541,
 			name = "Dining Table Cloth Decor (Creator Store, owner pick)",
-			height = 3.2,
-			maxSpan = 3.6,
+			height = 2.63,
+			maxSpan = 7.9,
 		},
 		chair_metal = {
 			assetId = 12546134258,
 			name = "Metal Chair (Creator Store, owner pick)",
-			height = 3.3,
-			maxSpan = 3.4,
+			height = 2.86,
+			maxSpan = 7.5,
 		},
 		chair_royal = {
 			assetId = 78583546266567,
 			name = "Royal Chair Throne (Creator Store, owner pick)",
-			height = 4.2,
-			maxSpan = 3.6,
+			height = 4.55,
+			maxSpan = 7.9,
 		},
 		-- SETS. These import LONG on Z, which already matches their 2-wide x
 		-- 3-deep footprint, so they take NO yaw — turning them put the run of
@@ -282,20 +289,20 @@ local AssetManifest = {
 		set_cafe_two = {
 			assetId = 126872456798804,
 			name = "Cafe Table Chair Relax (Creator Store, owner pick)",
-			height = 3.4,
-			maxSpan = 5.9,
+			height = 3.2,
+			maxSpan = 13.0,
 		},
 		set_fancy_two = {
 			assetId = 120624052,
 			name = "Fancy Restaurant Table and two Chairs (Creator Store, owner pick)",
-			height = 3.6,
-			maxSpan = 5.9,
+			height = 3.2,
+			maxSpan = 13.0,
 		},
 		set_diner_four = {
 			assetId = 137409419953709,
 			name = "Restaurant Table Set (Creator Store, owner pick)",
-			height = 3.6,
-			maxSpan = 6.4,
+			height = 3.2,
+			maxSpan = 14.1,
 		},
 	} :: { [string]: FurnitureAsset },
 
