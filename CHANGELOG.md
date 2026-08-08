@@ -5,6 +5,54 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fix — 2026-08-06 — furniture measured against a person, one item at a time
+
+Owner: *"all items that i put like chairs tables etc are too big"*. They were, and
+it was my doing: `displayScale` had been nudged 1.5 → 1.8 → 2.2 chasing "make it
+bigger", and a single global multiplier cannot tell a stool from a lamp post.
+
+**Measured before touching anything.** A player is **5.90 studs** (R15) and reads
+as ~1.75 m, so 1 metre ≈ **3.37 studs**. Against that:
+
+| item | was | vs a person |
+| --- | ---: | ---: |
+| painting_classic | 18.02 | **305%** |
+| rug_round | 16.7 wide | 2× its footprint |
+| table_round | 10.91 | **185%** |
+| oven | 11.32 | 192% |
+| chair_wood | 7.26 | **123%** |
+
+Chairs and tables taller than the customers sitting on them.
+
+**`displayScale` is now 1.0 and every height is the real dimension in studs** —
+a chair 0.90 m, a table 0.75 m, a counter 1.10 m, a floor lamp 1.55 m, wall art
+0.60 m — all 32 pieces set individually rather than by one multiplier.
+
+Measured after, on furniture placed beside the player:
+
+| placed item | height | vs person |
+| --- | ---: | ---: |
+| lamp_floor | 5.22 | 88% |
+| counter | 3.71 | 62% (waist) |
+| chair_wood | 3.03 | 51% |
+| table_round | 2.53 | 43% (thigh) |
+| plant_small | 2.36 | 40% |
+| rug_round | 0.27 | flat, 9.5 wide |
+
+**Items taller than a person: 32 → 0.**
+
+Two details the pass caught:
+
+- The **rug** is the one piece sized by span rather than height (`flat`), so
+  `maxSpan` *is* its diameter — the old multiplier left it 16.7 studs across an
+  8-stud footprint. Now 9.5, the slight overhang a rug should have.
+- The counter's `widen` was written as `2.56 / 1.5`, compensating for a global
+  scale that no longer exists. Now simply `2.6`, and the body fills its 24-stud
+  footprint exactly (measured 23.81).
+
+**Keep `displayScale` at 1.0.** If a piece is the wrong size, change *that*
+piece's height to the real dimension it should have.
+
 ### Fix — 2026-08-06 — HUD icons: the real cause, found and proven on screen
 
 Fourth attempt, and this one is confirmed by a screenshot of the running game:
