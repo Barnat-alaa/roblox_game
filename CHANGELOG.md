@@ -5,6 +5,67 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fix — 2026-08-09 — the satisfaction bar and the gift ratio
+
+Both were findings of `docs/ECONOMY_STUDY_2026-08-09.md`, fixed on owner request.
+Config-only; no service logic moved.
+
+**Satisfaction was pinned at zero — at every level, forever.** Simulated across
+all ten stages it settled at **1–6 out of 100**, including a perfectly run maxed
+café. It has no decay term, so it is a pure accumulator that pins to whichever
+side wins — and a serve granting 0.8 against a walkout costing 6 loses roughly
+2:1 once `demandHeadroom = 1.3` makes ~23% of arrivals unfeedable BY DESIGN. Every
+player was being told their café was failing completely, which is the exact
+feeling economy fix #4 existed to remove.
+
+`satisfactionPerServe` **0.8 → 3.0** (manual 1.4 → 5.0), chosen so the bar
+DISCRIMINATES rather than pins:
+
+| seats | | satisfaction settles |
+| --- | --- | ---: |
+| 2 | deliberately under-seated | **0–33** |
+| 4 | the free starter chairs | **78–100** |
+| 6 | comfortably furnished | **86–100** |
+
+4.0 was tested and is too forgiving — an under-seated café still reads 86. 2.0
+leaves a maxed café short of full. It still gates nothing, so this is presentation
+with no economic risk; re-tune the moment it gates something.
+
+**Session gifts were 97% of a mid-game café, not the 30% the config claimed.**
+Economy fix #8 had already cut them once, from 338/h to 110/h, and its comment
+asserted 110 was "roughly 30% of a mid-game café".
+
+⚠️ **That estimate was wrong by ~3.5×** — a worked example of tuning against a
+stale model. It came from the pre-fix-#4 economy where a café earned ~390/hour.
+Simulation against the live loop measures a mid-game café at **113/hour**, so 110
+was **97%** of it. The ratio read as solved for six days while being wrong in play.
+
+Coin bands cut to ~12.4 a gift, **~49/hour**. Measured effect on the café's share
+of total income:
+
+| lvl | before | after |
+| ---: | ---: | ---: |
+| 1 | 8% | **15%** |
+| 3 | 34% | **51%** |
+| 6+ | 49% | **66%** |
+
+**Playing now beats idling from level 2** (café 59/h vs gifts 49/h) instead of
+level 6. Band structure, weights and the reputation payout are unchanged, so
+opening a gift feels identical — only the coin amounts moved.
+
+**Verified:** 165 passed, 0 failed. The live reward table rolled 400× through the
+real `RewardMath.rollReward` returns a mean of **12.28 coins/gift → 49/hour**,
+matching the target; and the live `Operations` module reads back
+`perServe = 3, perManualServe = 5`.
+
+Two findings from the study remain OPEN and were deliberately not bundled here:
+`slow_roast` still has no `productionMinutes` so it can never be planned, and
+espresso nets **1 coin** a serving when staff carry it (payout 4 − ingredients 3)
+— which `tests/Recipes.spec` misses because its `servingRevenue` uses the manual
+payout, not the staff-served one. That second one is a re-price, not a
+presentation fix.
+
+
 ### Fix — 2026-08-09 — customers order what the café can actually serve
 
 Owner, for the second time: *"there still customers that enter my cafe and leave

@@ -159,7 +159,7 @@ customers its kitchen is cooking for.
 | **Reputation** | 0–4000 | 406 | 588 | +2 served, plus session gifts |
 | **Stars** | 0–5 | 2 | **2** | 50 / 200 / 600 / 1500 / 4000 |
 
-### 🔴 Satisfaction is pinned at zero — worse than "meaningless"
+### ✅ FIXED 2026-08-09 — Satisfaction was pinned at zero
 
 `ECONOMY_ANALYSIS` §2.4 concluded satisfaction "gates nothing" and the owner chose
 to keep it for a future consequence. The simulation shows something worse: it is
@@ -167,10 +167,23 @@ not merely inert, it is **visually always empty**.
 
 A serve grants **+0.8**. A walkout costs **−6**, a no-seat **−8**, a dirty room
 **−9**. With ~23% of arrivals unfeedable by design (`demandHeadroom = 1.3`), the
-losses outrun the gains by roughly 2:1 at every stage. It settles at **1–6 out of
-100** and never recovers. A player looking at that bar sees a café failing
+losses outrun the gains by roughly 2:1 at every stage. It settled at **1–6 out of
+100** and never recovered. A player looking at that bar saw a café failing
 completely, at every level, forever — which is exactly the feeling economy fix #4
 was meant to remove.
+
+**Fixed:** `satisfactionPerServe` 0.8 → **3.0** (manual 1.4 → 5.0). Chosen so the
+bar DISCRIMINATES instead of pinning. Measured across all ten stages:
+
+| seats | what it means | satisfaction settles |
+| --- | --- | ---: |
+| 2 | deliberately under-seated | **0–33** |
+| 4 | the free starter chairs | **78–100** |
+| 6 | comfortably furnished | **86–100** |
+
+So it now reads as what it actually is — a live verdict on whether the room can
+seat the custom the kitchen is inviting. 4.0 was tested and is too forgiving (an
+under-seated café still reads 86); 2.0 leaves a maxed café short of full.
 
 ### 🔴 Buzz still cannot approach its ceiling
 
@@ -195,20 +208,32 @@ rejection in about **five minutes** of neglect.
 
 ---
 
-## 7. Income mix — the café still barely beats idling
+## 7. Income mix — ✅ FIXED 2026-08-09
 
-| lvl | café net/h | session gifts/h | goals/h | VIP/h | **café share of income** |
+| lvl | café net/h | gifts/h BEFORE | gifts/h AFTER | café share BEFORE | café share AFTER |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 10 | 110 | 6 | 4 | **8%** |
-| 4 | 71 | 110 | 6 | 4 | 37% |
-| 6 | 113 | 110 | 6 | 4 | 49% |
-| 10 | 114 | 110 | 6 | 4 | **49%** |
+| 1 | 10 | 110 | **49** | 8% | **15%** |
+| 3 | 61 | 110 | **49** | 34% | **51%** |
+| 6 | 113 | 110 | **49** | 49% | **66%** |
+| 10 | 114 | 110 | **49** | 49% | **66%** |
 
-**Session gifts are still ~half the economy at every stage**, exactly as §4 found
-on 2026-08-03. Its recommendation (fix #8: cut gifts to ~30% of café income) was
-never implemented. A player who idles on the plaza earns **110 coins/hour**; a
-level-1 player running their café well earns **10**. The café does not overtake
-the gift timer until **level 6**.
+Session gifts were ~half the economy at every stage. Fix #8 (2026-08-03) had
+already tried to solve this, cutting gifts from 338/h to 110/h — and its own
+config comment claimed 110 was *"roughly 30% of a mid-game café"*.
+
+⚠️ **That estimate was wrong by ~3.5×**, and it is a worked example of tuning
+against a stale model: it was derived from the pre-fix-#4 economy where a café
+earned ~390/hour. This study measures a mid-game café at **113/hour**, so 110 was
+not 30% of the café — it was **97%** of it. The ratio looked solved on paper for
+six days while being wrong in play.
+
+**Fixed:** coin bands cut to ~12.4 a gift, **49/hour**. Verified by rolling the
+live table 400× through the real `RewardMath.rollReward`: mean **12.28 coins/gift
+→ 49/hour**. Band structure, weights and the reputation payout are unchanged, so
+opening a gift feels the same.
+
+**Playing now beats idling from level 2** (café 59/h vs gifts 49/h) instead of
+level 6.
 
 The whole-game income arc is **10 → 114 coins/hour**. Excluding the level-1
 outlier it is 59 → 114, under **2×** across nine levels.
@@ -252,18 +277,25 @@ are finally 190 hours of things to buy.
 
 **Three things are not balanced**, in priority order:
 
-1. 🔴 **Satisfaction reads as total failure at every level.** It sits at 1–6 out
-   of 100 because walkout penalties outrun serve gains ~2:1. Cheapest honest fix:
-   raise `satisfactionPerServe` from 0.8 to ~3, or cut the walkout losses by half.
-   It gates nothing, so this is a pure presentation fix with no economic risk.
-2. 🔴 **Session gifts are still half the economy** — 110/h passive against 10/h
-   at level 1. Fix #8 was recommended on 2026-08-03 and never done. Playing well
-   should beat idling from the first hour, and today it does not until level 6.
+1. ✅ ~~**Satisfaction reads as total failure at every level.**~~ **FIXED** —
+   `satisfactionPerServe` 0.8 → 3.0. A furnished café now reads 78–100, an
+   under-seated one 0–33.
+2. ✅ ~~**Session gifts are half the economy.**~~ **FIXED** — 110/h → 49/h.
+   Playing beats idling from level 2 instead of level 6.
 3. 🟠 **`slow_roast` cannot be produced at all** — no `productionMinutes`. A dead
-   level-8 unlock.
+   level-8 unlock. STILL OPEN.
+4. 🟠 **Espresso nets 1 coin a serving when staff serve it** (payout 4 −
+   ingredients 3), which is why a level-1 café earns only 10 coins/hour and why
+   its income share is still just 15%. `tests/Recipes.spec` misses this: its
+   `servingRevenue` uses the MANUAL payout `floor(price × 0.5)` = 6, not the
+   staff-served `× 0.8` = 4 that the waiter actually pays. The margin spec has a
+   blind spot on the default path. STILL OPEN — it is a re-price, so it is not
+   bundled with a presentation fix.
 
 **Two smaller ones:** a second appliance is worth 7 work-minutes an hour and
 nothing else; and the tutorial asks for two chairs when four is the number that
 stops a third of your customers walking out.
 
-**No code was changed by this study.** These are findings, not edits.
+**The study itself changed no code.** Findings 1 and 2 were fixed afterwards, on
+request, and this document records the before/after for both. Findings 3 and 4
+remain open.
