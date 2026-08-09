@@ -373,8 +373,8 @@
  "Operations": {
   "startingSatisfaction": 86,
   "maxSatisfaction": 100,
-  "satisfactionPerServe": 0.8,
-  "satisfactionPerManualServe": 1.4,
+  "satisfactionPerServe": 3,
+  "satisfactionPerManualServe": 5,
   "satisfactionWalkoutLoss": 6,
   "satisfactionDirtyLoss": 9,
   "satisfactionNoSeatLoss": 8,
@@ -396,14 +396,14 @@
   "rewards": [
    {
     "kind": "coins",
-    "min": 12,
-    "max": 28,
+    "min": 5,
+    "max": 13,
     "weight": 50
    },
    {
     "kind": "coins",
-    "min": 35,
-    "max": 60,
+    "min": 16,
+    "max": 27,
     "weight": 25
    },
    {
@@ -414,8 +414,8 @@
    },
    {
     "kind": "coins",
-    "min": 90,
-    "max": 130,
+    "min": 40,
+    "max": 59,
     "weight": 5
    }
   ]
