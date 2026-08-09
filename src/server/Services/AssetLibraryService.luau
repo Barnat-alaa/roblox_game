@@ -44,6 +44,17 @@ local function sanitise(root: Instance)
 			or d:IsA("BindableFunction")
 			or d:IsA("Tool")
 			or d:IsA("Sound")
+			-- GUI shipped inside a Creator Store model, added 2026-08-09 after the
+			-- owner found the word **"Label"** floating in their live café. One of
+			-- the adopted models carried a BillboardGui holding a TextLabel nobody
+			-- had renamed, so Roblox's default text rendered in mid-air over the
+			-- floor — visible to every player, with no model under it.
+			--
+			-- It is also the one hole in this sanitiser that could reach a player's
+			-- SCREEN rather than just the world: a ScreenGui inside an imported
+			-- model would be adopted wholesale. Scripts were always stripped, so it
+			-- could not act — but it could still cover the HUD with anything.
+			or d:IsA("LayerCollector") -- ScreenGui / BillboardGui / SurfaceGui
 		then
 			d:Destroy()
 		end

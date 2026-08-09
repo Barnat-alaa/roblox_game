@@ -5,6 +5,30 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fix — 2026-08-09 — strip GUI out of imported Creator Store models
+
+Owner, from the LIVE game: the word **"Label"** floating in mid-air over their
+café floor, with no model under it.
+
+One of the adopted Creator Store models shipped a `BillboardGui` holding a
+`TextLabel` nobody had renamed, so Roblox's default text rendered in the world for
+every player. `sanitise` stripped scripts, remotes, Tools and Sounds from every
+imported asset — but **not GUI**.
+
+Now strips `LayerCollector`, which is the shared base class of `ScreenGui`,
+`BillboardGui` and `SurfaceGui`. Verified against the live API that it matches all
+three and does **not** match `Part` or `MeshPart`, so geometry is untouched.
+
+It also closes the one hole in this sanitiser that could reach a player's SCREEN
+rather than just the world: a `ScreenGui` inside an imported model was being
+adopted wholesale. Scripts were always stripped so it could never act, but it
+could have covered the HUD with anything.
+
+Our own UI is unaffected — `sanitise` only ever runs on assets fetched through
+`InsertService`, never on the client controllers that build the HUD, the staff
+name tags or the food-shelf counters.
+
+
 ### Fix — 2026-08-09 — espresso's margin, slow_roast's cost, and the two blind spots that hid them
 
 **Espresso netted 1 coin a serving** in the case that actually happens — the
