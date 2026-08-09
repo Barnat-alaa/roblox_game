@@ -64,7 +64,7 @@ the scarce resource.
 
 | recipe | lvl | prod-min | payout | ingredients | **net/work-min** | spoils |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| espresso | 1 | 1.0 | 4 | 3 | **1.00** | 7m |
+| espresso | 1 | 1.0 | **5** | 3 | **2.00** ✅ | 7m |
 | tea | 1 | 1.3 | 5 | 3 | 1.54 | 7m |
 | sandwich | 2 | 1.9 | 12 | 8 | 2.11 | 8m |
 | cappuccino | 2 | 1.4 | 8 | 5 | 2.14 | 5m |
@@ -76,18 +76,20 @@ the scarce resource.
 | mocha | 6 | 1.9 | 16 | 9 | 3.68 | 6m |
 | cinnamon_roll | 6 | 2.8 | 22 | 10 | 4.29 | 12m |
 | club_sandwich | 7 | 2.9 | 26 | 12 | 4.83 | 8m |
-| **slow_roast** | **8** | — | — | 30 | **CANNOT BE PLANNED** | 20m |
+| slow_roast | 8 | — | — | **18** | not a plan dish — 8h manual batch | 20m |
 | quiche | 9 | 4.2 | 38 | 10 | **6.67** | 10m |
 
-**A 6.7× rise, and every unlock is a genuine step up.** The old §3.2 complaint
+**A 4.3× rise, and every unlock is a genuine step up** (it was 6.7× only because
+espresso's floor was broken). The old §3.2 complaint
 ("levelling up is usually a downgrade", 2.3× spread, level-1 espresso beating six
 later recipes) is **fixed** — the 2026-08-03 re-tier worked.
 
-🔴 **`slow_roast` (level 8) has no `productionMinutes`.** Every other recipe has
-one. Without it `handleSetPlan` rejects it and `GetPlannedProductionPerMinute`
-skips it, so it can never enter a production plan — a whole level-8 unlock that
-does nothing. It also has by far the worst ingredient cost (30 against a 50
-price), so even manually it is a losing dish.
+ℹ️ **`slow_roast` has no `productionMinutes` — and that is deliberate.** It is an
+8-hour overnight MANUAL batch (`cookTime = 28800`, 40 servings), not a plan dish;
+`handleStartCook` needs only `cookTime` and the appliance. An earlier draft of
+this study called it a dead unlock, which was wrong. Its real fault was a declared
+`ingredientCost` of 30 against a table worth 18 — now corrected, and now asserted
+by a spec.
 
 ## 3. The room, and how many chairs each stage needs
 
@@ -232,8 +234,15 @@ live table 400× through the real `RewardMath.rollReward`: mean **12.28 coins/gi
 → 49/hour**. Band structure, weights and the reputation payout are unchanged, so
 opening a gift feels the same.
 
-**Playing now beats idling from level 2** (café 59/h vs gifts 49/h) instead of
-level 6.
+**Playing now beats idling from level 1.** After the espresso fix below, a
+level-1 café earns **98 coins/hour** against 49 from gifts — where before the two
+fixes it was 10 against 110.
+
+| lvl | café share (before both fixes) | after |
+| ---: | ---: | ---: |
+| 1 | 8% | **62%** |
+| 5 | 23% | **64%** |
+| 10 | 49% | **71%** |
 
 The whole-game income arc is **10 → 114 coins/hour**. Excluding the level-1
 outlier it is 59 → 114, under **2×** across nine levels.
@@ -282,15 +291,25 @@ are finally 190 hours of things to buy.
    under-seated one 0–33.
 2. ✅ ~~**Session gifts are half the economy.**~~ **FIXED** — 110/h → 49/h.
    Playing beats idling from level 2 instead of level 6.
-3. 🟠 **`slow_roast` cannot be produced at all** — no `productionMinutes`. A dead
-   level-8 unlock. STILL OPEN.
-4. 🟠 **Espresso nets 1 coin a serving when staff serve it** (payout 4 −
-   ingredients 3), which is why a level-1 café earns only 10 coins/hour and why
-   its income share is still just 15%. `tests/Recipes.spec` misses this: its
-   `servingRevenue` uses the MANUAL payout `floor(price × 0.5)` = 6, not the
-   staff-served `× 0.8` = 4 that the waiter actually pays. The margin spec has a
-   blind spot on the default path. STILL OPEN — it is a re-price, so it is not
-   bundled with a presentation fix.
+3. ⚠️ ~~**`slow_roast` cannot be produced at all** — a dead level-8 unlock.~~
+   **THIS FINDING WAS WRONG.** `handleStartCook` needs only `cookTime` and the
+   appliance, not `productionMinutes` — slow_roast is an intentional **8-hour
+   overnight MANUAL batch** (`cookTime = 28800`, 40 servings, "start it before
+   bed"), deliberately excluded from the auto-plan. `Recipes.spec` already said
+   so in a comment I had not read. What WAS wrong: its `ingredientCost` declared
+   **30** while its own table (8 beans + 2 sugar) is worth **18** — the only such
+   mismatch in fourteen recipes. **FIXED**, and a new spec now asserts every
+   recipe's declared cost against its table.
+4. ✅ ~~**Espresso nets 1 coin a serving when staff serve it.**~~ **FIXED** —
+   `basePrice` 12 → 14 makes the staff payout 5, so the margin doubles to 2 and
+   net/work-min goes 1.00 → 2.00. Level-1 café income **10 → 98 coins/hour**, and
+   its share of total income **15% → 62%**. Espresso is still the cheapest coffee,
+   so the ladder holds (cappuccino at level 2 is 2.14).
+
+   The **blind spot that hid it is closed too**: `tests/Recipes.spec` now asserts
+   the STAFF-served margin as well as the manual one. Its old `servingRevenue`
+   used `floor(price × 0.5)` = 6, so espresso measured a healthy 50% while the
+   game actually paid `floor(6 × 0.8)` = 4 − 3 = **1 coin**.
 
 **Two smaller ones:** a second appliance is worth 7 work-minutes an hour and
 nothing else; and the tutorial asks for two chairs when four is the number that

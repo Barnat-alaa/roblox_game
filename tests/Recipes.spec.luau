@@ -10,6 +10,7 @@ return function()
 	local Recipes = require(ReplicatedStorage.Shared.Config.Recipes)
 	local Ingredients = require(ReplicatedStorage.Shared.Config.Ingredients)
 	local Kitchen = require(ReplicatedStorage.Shared.Config.Kitchen)
+	local Economy = require(ReplicatedStorage.Shared.Config.Economy)
 
 	-- What one served serving earns: floor(basePrice * servingPayoutFraction).
 	-- This is the live payout in KitchenService.servingPayout / settlePlanOffline.
@@ -36,6 +37,70 @@ return function()
 	-- target (the pass lands them all at ~42–58% margin).
 	local MIN_MARGIN_ABS = 2
 	local MIN_MARGIN_FRACTION = 0.35
+
+	-- What one serving earns when STAFF carry it, which is the default path: the
+	-- waiter serves unless the player sprints the plate over themselves.
+	--
+	-- ⚠️ THIS IS THE CASE THE MARGIN TEST ABOVE COULD NOT SEE, and espresso shipped
+	-- broken through the gap. `servingRevenue` uses the MANUAL payout, so espresso
+	-- measured 6 − 3 = 3 (a healthy 50%) while the game actually paid
+	-- floor(6 × 0.8) = 4 − 3 = **1 coin**. The double floor() punishes cheap dishes
+	-- hardest — espresso lost 33% of its payout to it, quiche only 21%.
+	local function staffRevenue(recipe: any): number
+		return math.max(1, math.floor(servingRevenue(recipe) * Economy.staffPayoutMultiplier))
+	end
+
+	-- Lower than the manual floor on purpose: the staff cut is meant to make
+	-- hand-serving worth doing. This only asserts the DEFAULT path still pays.
+	local MIN_STAFF_MARGIN_ABS = 2
+	local MIN_STAFF_MARGIN_FRACTION = 0.25
+
+	describe("declared cost matches the ingredient table", function()
+		it("every recipe's ingredientCost equals its ingredients at market price", function()
+			-- slow_roast declared 30 while its table (8 beans + 2 sugar) is worth
+			-- 18 — a 67% overstatement that no test could see, because the margin
+			-- test below skips anything without `productionMinutes` and slow_roast
+			-- is an overnight MANUAL batch that deliberately has none.
+			for id, recipe in Recipes do
+				if recipe.ingredients then
+					local real = ingredientCostOf(recipe)
+					if recipe.ingredientCost ~= real then
+						error(
+							("recipe '%s': ingredientCost %d disagrees with its own ingredients table (%d at market price)"):format(
+								id,
+								recipe.ingredientCost,
+								real
+							)
+						)
+					end
+				end
+			end
+		end)
+	end)
+
+	describe("the DEFAULT serve path pays", function()
+		it("every plan recipe still nets a margin when STAFF serve it", function()
+			for id, recipe in Recipes do
+				if recipe.productionMinutes ~= nil then
+					local revenue = staffRevenue(recipe)
+					local cost = ingredientCostOf(recipe)
+					local net = revenue - cost
+					if net < MIN_STAFF_MARGIN_ABS or net < MIN_STAFF_MARGIN_FRACTION * revenue then
+						error(
+							("recipe '%s': STAFF-served net %d (rev %d − cost %d) is too thin — need >= %d and >= %d%% of revenue"):format(
+								id,
+								net,
+								revenue,
+								cost,
+								MIN_STAFF_MARGIN_ABS,
+								math.floor(MIN_STAFF_MARGIN_FRACTION * 100)
+							)
+						)
+					end
+				end
+			end
+		end)
+	end)
 
 	describe("recipe cost invariants", function()
 		it("every recipe's ingredientCost is positive and below basePrice", function()

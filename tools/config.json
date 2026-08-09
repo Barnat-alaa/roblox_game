@@ -3,7 +3,7 @@
  "recipes": {
   "espresso": {
    "id": "espresso",
-   "price": 12,
+   "price": 14,
    "lvl": 1,
    "rep": 0,
    "ingcost": 3,
@@ -162,7 +162,7 @@
    "price": 50,
    "lvl": 8,
    "rep": 520,
-   "ingcost": 30,
+   "ingcost": 18,
    "pm": null,
    "appliance": "coffee_machine",
    "role": "Barista",
