@@ -62,10 +62,29 @@ Profiles are cached in memory and mutated there; writes happen on autosave
 Schema changes bump `PlayerData.schemaVersion` and add a branch in
 `DataService.migrate`; `reconcile` fills newly-added keys on old saves.
 
-**Production upgrade path:** replace `DataService.loadAsync`/`saveAsync` internals
-with ProfileStore for session locking + safer autosave. The public API
-(`GetProfile`/`IsLoaded`/`Push`) stays the same, so callers don't change. Add
-`tests/SaveMigration.spec.luau` before any schema change ships.
+**Session locking (2026-08-09).** The stored value is now an envelope,
+`{ data = <profile>, lock = { jobId, placeId, heartbeat } }`. A value with **no
+`data` key is a legacy bare profile** and must keep loading — that branch is the
+entire pre-2026-08-09 player base. `Utilities/SessionLock` holds the decisions,
+`Config/Persistence` the timings.
+
+- **Load** claims the lock inside the same `UpdateAsync` that reads the save, so
+  two servers cannot both come away thinking they own it. A live foreign lock is
+  waited on (a server hop releases in a second or two), stolen after
+  `maxWaitSeconds` so a ghost session cannot lock someone out forever.
+- **Save** re-checks ownership and **refuses** if the lock moved. This is the rule
+  that makes stealing safe: the loser never writes, so the cost of a steal is one
+  heartbeat window of the loser's progress instead of a corrupted account.
+- **Leave / BindToClose** release the lock in the same write as the final save.
+- The autosave **is** the heartbeat, so `Persistence.staleAfterSeconds` must stay
+  comfortably above `Economy.autosaveIntervalSeconds`. `DataService.Init` warns at
+  boot if that inverts and `tests/SessionLock.spec` fails.
+
+**Remaining upgrade path:** ProfileStore itself, if its extra features (GDPR
+wipes, global updates, versioned rollback) are wanted. This layer already provides
+the property ProfileStore is usually adopted for, so that swap is now a
+convenience, not a launch blocker. Add `tests/SaveMigration.spec.luau` before any
+schema change ships.
 
 ## Environments
 `DEV_` / `STAGING_` / `PROD_` DataStore prefixes keep data separate (`ENV_PREFIX`

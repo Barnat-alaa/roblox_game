@@ -222,7 +222,9 @@ deliverable per PR, co-author to `Claude <noreply@anthropic.com>`.
 6. ~~**Analytics is a console stub.**~~ **DONE 2026-08-09** — custom events, both
    funnels and economy events forward to Roblox. Studio deliberately does not
    report. That the events LAND on the dashboard still needs the published place.
-7. **No ProfileStore session locking.** Duplication/data-loss risk with traction.
+7. ~~**No ProfileStore session locking.**~~ **DONE 2026-08-09** — one server owns
+   a save at a time and the loser of a race refuses to write. What ProfileStore
+   would still add is versioned rollback; not a launch blocker.
 
 ---
 

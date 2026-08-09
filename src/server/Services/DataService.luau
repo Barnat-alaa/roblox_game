@@ -1,10 +1,19 @@
 --!strict
--- Player data: load, reconcile, migrate, autosave, save-on-leave, BindToClose.
+-- Player data: load, reconcile, migrate, autosave, save-on-leave, BindToClose,
+-- and cross-server SESSION LOCKING.
 --
--- SCOPE NOTE: this MVP layer uses a single DataStore key per user with retries.
--- It is NOT full cross-server session locking. Before public launch, swap the
--- load/save internals for ProfileStore (see docs/ARCHITECTURE.md → Data). The
--- public API (GetProfile/IsLoaded/Push) is designed so that swap is internal.
+-- SCOPE NOTE: one DataStore key per user, with retries and a session lock. This
+-- delivers the property ProfileStore is usually adopted for — one server owns a
+-- save at a time — WITHOUT adopting the library, because swapping it in would
+-- restructure load/reconcile/migrate wholesale and this file's failure semantics
+-- are the most carefully tuned thing in the repo (see `saveBlocked`). The public
+-- API (GetProfile/IsLoaded/Push) is still shaped so that swap stays internal.
+--
+-- THE STORED SHAPE CHANGED (2026-08-09):
+--     { data = <profile>, lock = { jobId, placeId, heartbeat } }
+-- Every save written before that date is a BARE profile. `SessionLock.unwrap`
+-- handles both, and must keep doing so — dropping the legacy branch erases the
+-- entire existing player base on first read.
 --
 -- If DataStore API access is unavailable (common in Studio until you enable
 -- "Studio Access to API Services" on a published place), we fall back to an
@@ -14,6 +23,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 
 local Shared = ReplicatedStorage.Shared
 local Types = require(Shared.Types)
@@ -22,9 +32,18 @@ local Recipes = require(Shared.Config.Recipes)
 local Kitchen = require(Shared.Config.Kitchen)
 local Operations = require(Shared.Config.Operations)
 local Mischief = require(Shared.Config.Mischief)
+local Persistence = require(Shared.Config.Persistence)
 local InventoryMath = require(Shared.Utilities.InventoryMath)
+local SessionLock = require(Shared.Utilities.SessionLock)
 local Log = require(Shared.Utilities.Log)
 local Remotes = require(Shared.Network.Remotes)
+
+-- Identifies THIS server in a lock record. `game.JobId` is empty in Studio, so a
+-- generated id stands in — otherwise two Studio sessions would look like the same
+-- server to each other and neither would ever wait.
+local SERVER_JOB_ID: string = if game.JobId ~= ""
+	then game.JobId
+	else "studio-" .. HttpService:GenerateGUID(false)
 
 local SCHEMA_VERSION = 3
 
@@ -66,6 +85,16 @@ local loading: { [number]: boolean } = {}
 -- path must skip them — otherwise one failed GetAsync permanently erases an
 -- account at the next autosave.
 local saveBlocked: { [number]: boolean } = {}
+-- Users whose session lock was taken by another server while we were playing.
+-- Distinct from saveBlocked (the profile here is REAL, we simply no longer own
+-- the right to write it) and kept separate purely so the logs say which happened.
+-- Both must stop writes: two servers writing one key is the failure this exists
+-- to prevent.
+local lockLost: { [number]: boolean } = {}
+
+local function writable(userId: number): boolean
+	return not saveBlocked[userId] and not lockLost[userId]
+end
 
 local function starterStaff(): { Types.StaffMember }
 	-- A brand-new café opens with only Barista + Waiter; Cook + Cleaner start
@@ -466,6 +495,13 @@ end
 -- NOT their save — it is a blank. Writing it back would destroy a real account
 -- on nothing worse than a transient DataStore blip, so the caller marks the
 -- user save-blocked for the rest of the session instead.
+-- Read the save AND claim the session lock in one atomic UpdateAsync, so two
+-- servers cannot both come away believing they own it. A plain GetAsync followed
+-- by a write has a window between them, and that window is the whole bug.
+--
+-- Returns (profile, safeToSave). `safeToSave` false still lets the player play —
+-- on a blank profile, with writing off — which is the existing contract and the
+-- reason a transient DataStore blip cannot erase an account.
 local function loadAsync(userId: number): (Types.PlayerData, boolean)
 	local activeStore = store
 	if not activeStore then
@@ -473,45 +509,124 @@ local function loadAsync(userId: number): (Types.PlayerData, boolean)
 		-- nothing on disk to clobber, so in-memory play is safe.
 		return defaultProfile(), true
 	end
-	local attempts = 0
-	while attempts < 3 do
-		attempts += 1
-		local ok, result = pcall(function()
-			return activeStore:GetAsync(keyFor(userId))
+
+	local hardFailures = 0
+	local waited = 0
+	-- Bounded by decide(): once `waited` reaches maxWaitSeconds it returns "steal"
+	-- rather than "wait", so this terminates even against a lock nobody releases.
+	local maxAttempts = math.ceil(Persistence.maxWaitSeconds / Persistence.retryDelaySeconds) + 3
+
+	for _ = 1, maxAttempts do
+		local claimed = false
+		local stored: any = nil
+		local ok, err = pcall(function()
+			activeStore:UpdateAsync(keyFor(userId), function(raw)
+				local existing, lock = SessionLock.unwrap(raw)
+				local now = os.time()
+				if Persistence.sessionLocking then
+					local decision = SessionLock.decide(lock, SERVER_JOB_ID, now, waited)
+					if decision == "wait" then
+						-- Returning nil CANCELS the write, so a wait costs nothing
+						-- and leaves the incumbent's lock exactly as it was.
+						return nil
+					end
+					if decision == "steal" then
+						Log.warn(
+							"Session lock for",
+							userId,
+							"held by",
+							lock and lock.jobId,
+							"- taking it after",
+							waited,
+							"s. That server's next save will be refused."
+						)
+					end
+				end
+				claimed = true
+				stored = existing
+				-- Always written as an envelope, even with locking off, so the
+				-- stored shape does not depend on a runtime flag.
+				local newLock = if Persistence.sessionLocking
+					then SessionLock.newLock(SERVER_JOB_ID, game.PlaceId, now)
+					else nil
+				return SessionLock.wrap(existing, newLock)
+			end)
 		end)
-		if ok then
-			if result == nil then
+
+		if ok and claimed then
+			if stored == nil then
 				return defaultProfile(), true -- genuinely a first-time player
 			end
-			return migrate(reconcile(result)), true
+			return migrate(reconcile(stored)), true
 		end
-		Log.warn("Load attempt", attempts, "failed for", userId, result)
-		task.wait(2)
+
+		if not ok then
+			hardFailures += 1
+			Log.warn("Load attempt", hardFailures, "failed for", userId, err)
+			if hardFailures >= 3 then
+				break
+			end
+			task.wait(2)
+		else
+			-- Held by a live server. Almost always a player hopping servers, which
+			-- resolves as soon as the old one runs its leave handler.
+			task.wait(Persistence.retryDelaySeconds)
+			waited += Persistence.retryDelaySeconds
+		end
 	end
+
 	Log.warn(
-		"All load attempts failed for",
+		"Could not load or claim",
 		userId,
 		"- SAVING DISABLED for this session so the existing save is not overwritten"
 	)
 	return defaultProfile(), false
 end
 
-local function saveAsync(userId: number)
+-- `release` clears the lock as part of the same write, so leaving is one
+-- DataStore call rather than a save followed by a release.
+local function saveAsync(userId: number, release: boolean?)
 	local activeStore = store
 	local data = profiles[userId]
 	if not activeStore or not data then
 		return
 	end
-	if saveBlocked[userId] then
-		-- We never managed to read this user's real save, so `data` is a blank
-		-- default. Writing it would wipe their account.
+	if not writable(userId) then
+		-- Either we never read this user's real save (`data` is a blank default
+		-- and writing it would wipe their account), or another server owns the
+		-- lock now and writing would clobber a live session.
 		return
 	end
+	local lostIt = false
 	local ok, err = pcall(function()
-		activeStore:UpdateAsync(keyFor(userId), function()
-			return data
+		activeStore:UpdateAsync(keyFor(userId), function(raw)
+			if not Persistence.sessionLocking then
+				return SessionLock.wrap(data, nil)
+			end
+			local _, lock = SessionLock.unwrap(raw)
+			if not SessionLock.canSave(lock, SERVER_JOB_ID) then
+				-- THE rule the design rests on: the loser of a race never writes.
+				lostIt = true
+				return nil
+			end
+			-- Re-stamping the heartbeat is what keeps this lock from going stale;
+			-- it rides along on the autosave rather than costing its own write.
+			local newLock = if release
+				then nil
+				else SessionLock.newLock(SERVER_JOB_ID, game.PlaceId, os.time())
+			return SessionLock.wrap(data, newLock)
 		end)
 	end)
+	if lostIt then
+		lockLost[userId] = true
+		Log.warn(
+			"Session lock for",
+			userId,
+			"was taken by another server - SAVING DISABLED for this session.",
+			"Their progress is safe on the server that holds it."
+		)
+		return
+	end
 	if not ok then
 		Log.warn("Save failed for", userId, err)
 	end
@@ -575,11 +690,14 @@ local function onPlayerRemoving(player: Player)
 	if data and typeof((data :: any).operations) == "table" then
 		(data :: any).operations.lastSeenAt = os.time()
 	end
-	saveAsync(player.UserId)
+	-- Release the lock with the final save. Without this every server hop would
+	-- wait out `maxWaitSeconds` before the player could load on the new server.
+	saveAsync(player.UserId, true)
 	profiles[player.UserId] = nil
 	loaded[player.UserId] = nil
 	loading[player.UserId] = nil
 	saveBlocked[player.UserId] = nil
+	lockLost[player.UserId] = nil
 end
 
 function DataService.Init(_self: any)
@@ -596,6 +714,31 @@ function DataService.Init(_self: any)
 
 	Remotes.func("RequestProfile").OnServerInvoke = function(player: Player)
 		return profiles[player.UserId]
+	end
+
+	-- The autosave IS the lock heartbeat, so the two intervals are coupled even
+	-- though they live in different config files. If autosave is ever raised past
+	-- the stale window, live servers start looking dead to each other and stealing
+	-- locks from healthy sessions — silently. Shout at boot rather than let that
+	-- be discovered from lost progress. (tests/SessionLock.spec pins it too.)
+	if Persistence.sessionLocking then
+		if Persistence.staleAfterSeconds <= Economy.autosaveIntervalSeconds then
+			Log.warn(
+				"PERSISTENCE MISCONFIGURED: staleAfterSeconds",
+				Persistence.staleAfterSeconds,
+				"<= autosaveIntervalSeconds",
+				Economy.autosaveIntervalSeconds,
+				"- healthy servers will look dead and steal each other's locks."
+			)
+		end
+		Log.info(
+			"DataService session locking ON (job",
+			SERVER_JOB_ID,
+			"stale after",
+			Persistence.staleAfterSeconds .. "s)"
+		)
+	else
+		Log.warn("DataService session locking is OFF - two servers can write one save.")
 	end
 end
 
@@ -619,8 +762,10 @@ function DataService.Start(_self: any)
 		if RunService:IsStudio() then
 			return
 		end
+		-- Release on shutdown too: a server closing cleanly must not leave locks
+		-- behind for the next server to wait out.
 		for userId in profiles do
-			task.spawn(saveAsync, userId)
+			task.spawn(saveAsync, userId, true)
 		end
 		task.wait(3)
 	end)
