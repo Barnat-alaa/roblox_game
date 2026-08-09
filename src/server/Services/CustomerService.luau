@@ -225,24 +225,73 @@ end
 -- goes unserved and costs Buzz, which is the honest signal that the café has
 -- nothing for sale — and `menuIsEmpty` below turns that into a plain-English
 -- toast rather than leaving the player to guess.
+-- What this customer orders.
+--
+-- ⚠️ MEASURED 2026-08-09, and this used to be the single worst bug in the game.
+-- The pick was uniform over the MENU and never looked at the shelf, while the
+-- default plan makes ~30 espresso/hour against ~7 tea/hour. So about half of all
+-- customers ordered the dish the café barely produces, sat for the full 120s
+-- patience, and left with "MY ORDER NEVER CAME" — while the espresso nobody
+-- ordered expired on the counter. A smoke test measured **8 espresso spoiled
+-- against 2 sold**, with customers walking out the whole time. It reads as
+-- "customers come in and leave without ordering", which is exactly how the owner
+-- reported it, twice.
+--
+-- A customer now orders what the café can actually SERVE, weighted by how many
+-- servings are really on the shelf — a counter stacked with espresso sells
+-- espresso. This is also how the fantasy is supposed to work: you sell what you
+-- cooked ahead.
+--
+-- The fallback matters as much as the fix: with NOTHING in stock the pick still
+-- comes from the menu, so the customer orders, waits, and may be served by a
+-- batch that lands inside their patience window. An empty café SHOULD still be
+-- able to fail — that pressure is the game.
 local function pickUnlockedRecipe(data: Types.PlayerData): (string?, boolean)
 	local onMenu: { string } = {}
 	local anyUnlocked: { string } = {}
+	local stocked: { { id: string, available: number } } = {}
+	local now = os.time()
 	for recipeId, unlocked in data.unlockedRecipes do
 		if unlocked then
 			table.insert(anyUnlocked, recipeId)
 			if KitchenService:IsOnMenu(data, recipeId) then
 				table.insert(onMenu, recipeId)
+				-- count() returns (total, AVAILABLE, reserved); available excludes
+				-- servings another order has already claimed, so two diners cannot
+				-- both be pointed at the same cup.
+				local _, available = KitchenService:GetStockCounts(data, recipeId, now)
+				if available > 0 then
+					table.insert(stocked, { id = recipeId, available = available })
+				end
 			end
 		end
 	end
 	local menuIsEmpty = #onMenu == 0
+
+	-- Stable order before any roll: pairs() over a map is not deterministic, and
+	-- an unstable pool makes "why did they order that" impossible to reason about.
+	if #stocked > 0 then
+		table.sort(stocked, function(a, b)
+			return a.id < b.id
+		end)
+		local total = 0
+		for _, entry in stocked do
+			total += entry.available
+		end
+		local roll = rng:NextInteger(1, total)
+		for _, entry in stocked do
+			roll -= entry.available
+			if roll <= 0 then
+				return entry.id, menuIsEmpty
+			end
+		end
+		return stocked[#stocked].id, menuIsEmpty
+	end
+
 	local pool = if menuIsEmpty then anyUnlocked else onMenu
 	if #pool == 0 then
 		return nil, menuIsEmpty
 	end
-	-- Stable order before the roll: pairs() over a map is not deterministic, and
-	-- an unstable pool makes "why did they order that" impossible to reason about.
 	table.sort(pool)
 	return pool[rng:NextInteger(1, #pool)], menuIsEmpty
 end
@@ -1428,25 +1477,47 @@ local function runActiveVisit(player: Player, cust: ActiveCustomer, origin: CFra
 			text = "Nothing is on your menu — set a dish in PANTRY → AUTO PRODUCTION.",
 		})
 	end
+	-- A regular's favourite overrides the pick, but ONLY if it is actually on the
+	-- shelf. Without the stock check this override walks straight back into the
+	-- bug the weighted pick above exists to fix: a regular orders their usual, the
+	-- café has none, and they sit for two minutes and leave.
 	if cust.favourite and data and KitchenService:IsOnMenu(data, cust.favourite) then
-		recipeId = cust.favourite
+		local _, favouriteAvailable = KitchenService:GetStockCounts(data, cust.favourite, os.time())
+		if favouriteAvailable > 0 then
+			recipeId = cust.favourite
+		end
 	end
 	-- The VIP orders the exact RARE dish chosen at spawn (overrides any pick),
 	-- as long as it is still on the menu.
 	if cust.forcedRecipe and data and KitchenService:IsOnMenu(data, cust.forcedRecipe) then
 		recipeId = cust.forcedRecipe
 	end
+	-- These two exits used to be COMPLETELY SILENT: the customer sat down, stood
+	-- straight back up and walked out with no bubble, no toast and no Buzz
+	-- change. From the owner's chair that is "customers come in and leave without
+	-- ordering" with nothing at all to diagnose it by. Both now say what happened.
+	-- Neither costs Buzz — the café did nothing wrong, it just had no menu.
 	if not recipeId then
+		cust.bubble.Text = "🤔 Nothing on the menu…"
 		releaseSeat(cust)
 		cust.root.Anchored = false
+		if cust.anim then
+			cust.anim.setSeated(false)
+		end
+		task.wait(1.2)
 		depart(cust, streetExit)
 		return
 	end
 	local orderId =
 		OrderService:CreateOrder(player, recipeId, cust.def.id, seatId, tableLabel, cust.root)
 	if not orderId then
+		cust.bubble.Text = "🤔 Couldn't order…"
 		releaseSeat(cust)
 		cust.root.Anchored = false
+		if cust.anim then
+			cust.anim.setSeated(false)
+		end
+		task.wait(1.2)
 		depart(cust, streetExit)
 		return
 	end

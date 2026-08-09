@@ -5,6 +5,85 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fix — 2026-08-09 — customers order what the café can actually serve
+
+Owner, for the second time: *"there still customers that enter my cafe and leave
+without ordering"*. It was real, and it was also the economy bug — the same root
+cause wearing two hats.
+
+`pickUnlockedRecipe` chose uniformly over the MENU and **never looked at the
+shelf**, while the default plan makes ~30 espresso/hour against ~7 tea/hour. So
+roughly half of all customers ordered the dish the café barely produces,
+`StaffServe` → `ConsumeSpecific` found no stock, and they sat the full 120-second
+patience and left — while the espresso nobody ordered expired on the counter.
+
+**Measured before and after, same café (1 table, 2 chairs), same window:**
+
+| | produced | served | spoiled | sold/produced |
+| --- | ---: | ---: | ---: | ---: |
+| before | 10 | 2 | 8 | **20%** |
+| after | 4 | 2 | 2 | **50%** |
+
+Walkout bubbles before included `😡 MY ORDER NEVER CAME!`; after, that reason is
+**gone entirely** — the only walkouts left are `😡 NO EMPTY CHAIR!`, which is the
+designed pressure to furnish (only 2 of the 4 starter chairs were placed).
+
+Three changes:
+
+- **The pick is weighted by real available stock** — a counter stacked with
+  espresso sells espresso. `count()`'s AVAILABLE figure excludes servings another
+  order already claimed, so two diners are never pointed at the same cup. With
+  *nothing* in stock the pick still falls back to the menu, so the customer orders
+  and waits and a batch may land inside their patience — an empty café should
+  still be able to fail.
+- **A regular's favourite is gated on stock too.** Without that, the override
+  walked straight back into the same bug for exactly the customers who visit most.
+- **The two silent exits now speak.** A seated customer whose order could not be
+  created used to stand up and leave with no bubble, no toast and no Buzz change —
+  literally nothing to diagnose it by. They now say `🤔 Nothing on the menu…` /
+  `🤔 Couldn't order…`. Neither costs Buzz; the café did nothing wrong.
+
+**Espresso's shelf life: 240s → 420s**, matching tea, the other level-1 recipe. It
+was the shortest in the entire catalogue *and* the recipe a level-1 café produces
+~30/hour of — the newest player, with the fewest seats and the slowest service,
+was handed the fastest-rotting item. `ECONOMY_ANALYSIS` §10.1 assumed "spoilage
+never binds while the café is selling"; a live café with two chairs disproved it.
+420s is still joint-shortest, so coffee still goes stale.
+
+**Production rates and prices were NOT changed.** The measured imbalance was the
+ordering bug plus one outlier shelf life, not the rate or price curve — §10.1
+already shows a healthy 3× production ladder where every unlock is a step up.
+Retuning prices unverified, on the core loop, hours before a public launch is
+exactly the risk `SESSION_HANDOFF` §5.7 warns about. The honest next step is real
+player data.
+
+### Change — 2026-08-09 — furniture sized up (owner request)
+
+Owner: *"the chairs tables are too small make every item ×1.3 bigger and make
+decoration ×1.5 bigger"*. All 32 catalogue pieces rescaled — Appliance and Seating
+×1.3, Decoration ×1.5.
+
+⚠️ Applied as **per-item real dimensions**, NOT by reviving a global multiplier.
+`displayScale` stays 1.0. §4 finding 4 exists because a single global factor
+cannot tell a stool from a lamp post, and that rule still holds — every height and
+span here is a real number on its own row.
+
+Measured in-world against a 5.94-stud player after the change:
+
+| piece | was | now |
+| --- | ---: | ---: |
+| chair_wood | 51% | **66%** |
+| table_round | 43% | **55%** |
+| coffee_machine | 43% | **55%** |
+| counter | 62% | **81%** |
+
+⚠️ Five pieces now stand **taller than a person**, where PR #108 had driven that
+count to zero: `rug_round` (span 242% — it is sized by span, so ×1.5 is a much
+bigger change than for a height), `curtains` and `coat_rack` (146%), `lamp_floor`
+(133%) and `oven` (119%). That is the arithmetic of the requested multipliers, not
+a bug — but the rug in particular is worth an eyeball on a phone.
+
+
 ### Feature — 2026-08-09 — one server owns a save at a time
 
 `DataService` used plain DataStore calls with no cross-server coordination, so a
