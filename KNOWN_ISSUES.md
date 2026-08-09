@@ -50,10 +50,11 @@ The player owns land behind the café and there is **not one placeable outdoor
 item**. Buying an expansion gives space with nothing to put in it. Candidates are
 listed in `docs/ASSET_SHOPPING_LIST.md`.
 
-### No ProfileStore session locking
-`DataService` uses plain DataStore calls. Its public API was designed for a
-ProfileStore swap, but until that happens a player somehow active on two servers
-risks duplication or data loss, with no rollback tooling.
+### No versioned rollback tooling
+Session locking landed 2026-08-09, so two servers can no longer write one save.
+What ProfileStore would still add on top is **versioned rollback**: if a save is
+corrupted by a bug rather than by a race, there is no way to restore an earlier
+version of it. Materially lower risk than the race was, and not a launch blocker.
 
 ---
 
@@ -81,6 +82,11 @@ risks duplication or data loss, with no rollback tooling.
 
 ## Resolved on 2026-08-09 (kept so they are not re-reported)
 
+- No cross-server session locking. One server now owns a save at a time, and the
+  loser of a race **refuses to write** — verified live against an injected
+  in-memory DataStore: claim, wait, bounded steal, release on leave, and a
+  mid-session steal that left the write refused and the session permanently
+  save-blocked. The two-server race itself stays owner-verified.
 - Analytics reaching nobody. `AnalyticsService` now forwards to Roblox's
   `AnalyticsService` — custom events, both funnels, and economy events — while
   still logging to Output. Studio deliberately does not report, so playtests

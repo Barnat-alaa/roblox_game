@@ -5,6 +5,70 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Feature — 2026-08-09 — one server owns a save at a time
+
+`DataService` used plain DataStore calls with no cross-server coordination, so a
+player somehow active on two servers risked duplication or silent data loss
+(`KNOWN_ISSUES`, `SECURITY` §gaps).
+
+**Scope, stated plainly: this delivers the PROPERTY, not the ProfileStore
+library.** Swapping the library in would restructure load / reconcile / migrate
+wholesale, and this file's failure semantics are the most carefully tuned thing in
+the repo — `saveBlocked` exists because one failed `GetAsync` used to be able to
+erase an account. Trading that for a rewrite immediately before launch is the
+wrong risk. What ProfileStore would still add is versioned rollback; that is now
+a convenience rather than a launch blocker.
+
+The stored value is now an envelope:
+
+```
+{ data = <profile>, lock = { jobId, placeId, heartbeat } }
+```
+
+A value with **no `data` key is a legacy bare profile** — which is every save
+written before today. That branch is load-bearing; dropping it erases the player
+base on first read, which is why it is the first assertion in the spec.
+
+- **Load** claims the lock inside the *same* `UpdateAsync` that reads the save, so
+  two servers cannot both come away believing they own it. A plain `GetAsync`
+  followed by a write has a window between them, and that window is the bug.
+- A live foreign lock is **waited on**, not stolen — a normal server hop releases
+  within a second or two. It is stolen after `maxWaitSeconds` (30s) so a ghost
+  session cannot lock a player out of their own account forever.
+- **Save re-checks ownership and refuses** if the lock moved. This is the rule
+  that makes a steal safe: the loser never writes, so a steal costs one heartbeat
+  window of the loser's progress instead of a corrupted account.
+- **Leave and BindToClose release** the lock in the same write as the final save.
+- The autosave **is** the heartbeat, so it costs no extra DataStore budget — but
+  it also couples two config files. `DataService.Init` warns at boot if
+  `staleAfterSeconds` ever drops below the autosave interval (healthy servers
+  would start looking dead to each other), and the spec pins the invariant.
+
+**Verified in Studio against an injected in-memory DataStore**, because the local
+place is PlaceId 0 and the real lock path is otherwise never reached:
+
+| scenario | result |
+| --- | --- |
+| suite | **165 passed, 0 failed** (was 141; +24 in `tests/SessionLock.spec`) |
+| **legacy bare profile** | loaded intact (coins 7777, level 3) and rewritten as an envelope with our lock |
+| free lock | claimed instantly at load |
+| foreign LIVE lock | waited — record byte-for-byte untouched at t+8s |
+| …after 30s | stolen, with the warning naming the holder |
+| leave | final save **and** lock release in one write |
+| control: normal autosave | write applied (`lockBeat` advanced exactly +60s) |
+| **lock stolen mid-session** | our next write **REFUSED**; lock stayed theirs |
+| the autosave after that | **no write even attempted** — the session stays blocked |
+
+⚠️ **One measurement was wrong before it was right.** The first mock shared table
+references with the live profile, so the stored `coins` moved without any write
+and made a refused save look applied. A real DataStore serialises; the mock now
+deep-copies on both read and write, and the control above exists specifically so
+"refused" can be told apart from "nothing happened".
+
+⚠️ **Not verifiable locally:** a genuine two-server race. The Studio MCP cannot
+drive a second server (`SESSION_HANDOFF` §5.2), so that stays owner-verified —
+same standing as two-player mischief.
+
 ### Feature — 2026-08-09 — analytics actually reach the dashboard
 
 `AnalyticsService` had a `TODO(Day 6)` on it and logged to Output only, so the

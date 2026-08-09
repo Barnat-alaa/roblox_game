@@ -27,7 +27,9 @@ player state · request frequency · replay/duplicate. Reusable helpers:
 
 ## Known gaps (tracked in KNOWN_ISSUES.md)
 - Serve distance check is coarse (plot radius, not the counter point).
-- No cross-server session lock yet → item-dupe risk until ProfileStore lands.
+- ~~No cross-server session lock~~ **DONE 2026-08-09** — one server owns a save at
+  a time; the loser of a race refuses to write. The two-server race itself is
+  owner-verified (the Studio MCP cannot drive a second server).
 - Rate limits are per-remote; consider a global per-player budget under load.
 - `RequestProfile` (RemoteFunction) has no rate limit — cheap lookup, but add
   one if invoke-flooding shows up in logs.
