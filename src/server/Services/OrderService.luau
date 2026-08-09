@@ -248,7 +248,7 @@ local function deliverOrder(player: Player, orderId: string, worker: Player?)
 		return
 	end
 	if carried.manualBonus > 0 then
-		EconomyService:AddCoins(player, carried.manualBonus)
+		EconomyService:AddCoins(player, carried.manualBonus, "serve_manual_bonus")
 	end
 	EconomyService:AddExperience(player, EconomyConfig.xpPerServe)
 	local total = payout + carried.manualBonus

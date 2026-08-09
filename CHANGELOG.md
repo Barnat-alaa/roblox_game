@@ -5,6 +5,83 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Feature — 2026-08-09 — analytics actually reach the dashboard
+
+`AnalyticsService` had a `TODO(Day 6)` on it and logged to Output only, so the
+game was going to launch with **no funnel and no drop-off data at all**
+(`KNOWN_ISSUES` → functional gaps). It now forwards to Roblox's
+`AnalyticsService` as well.
+
+**The ~30 existing call sites are unchanged.** All translation lives in
+`Config/Analytics` + `Utilities/AnalyticsMap`, so no service knows about
+custom-field slots or funnel indices, and re-ordering the funnel is a change to
+one table.
+
+What now reaches the Creator Dashboard:
+
+| API | What we send |
+| --- | --- |
+| `LogCustomEvent` | every `Track` call — ~34 event names |
+| `LogOnboardingFunnelStepEvent` | join + the five tutorial steps |
+| `LogFunnelStepEvent` | the `core_loop` funnel, 6 steps, config-declared |
+| `LogEconomyEvent` | every coin flow, with a named sku and a correct ending balance |
+
+**The live API was measured before writing against it, because none of it
+throws** — a malformed call warns at most and is then discarded, which looks
+identical to a funnel nobody entered. Two findings changed the code:
+
+- `LogCustomEvent` accepts exactly **three** custom fields and only under the
+  names in `Enum.AnalyticsCustomFieldKeys`. Arbitrary keys do **not** warn in
+  Studio; they just never appear. Hence `Config.fieldOrder`, which also keeps a
+  slot meaning the same thing on every event.
+- `LogEconomyEvent` arg #2 wants an **EnumItem** but arg #6 wants a **string**.
+  Passing the enum to #6 warns `argument #6 expects a string, but EnumItem was
+  passed` and drops the event. Asymmetric, and it would have shipped broken.
+
+Three decisions worth recording:
+
+- **Economy events are emitted from `EconomyService.AddCoins` /
+  `TrySpendCoins`, not from the 28 call sites.** Those two functions are the only
+  places `data.coins` changes, so the ending balance is correct by construction
+  and no future coin path can forget to report itself. Call sites pass an
+  optional `sku` naming the flow; an unnamed flow still works and reports as
+  `unspecified`. `AddCoins` reports the **boosted** amount — the pre-boost figure
+  would not reconcile against the ending balance beside it.
+- **Studio does not report** (`logInStudio = false`). A playtest of the published
+  place would file developer noise into the live funnel — the same discipline
+  `DataService.environmentPrefix` already applies to DataStores.
+- **No IAP transaction row was added**, because no Robux product grants coins
+  today. A speculative row is exactly the silently-stale config that sized the
+  default production plan wrong for a month (`SESSION_HANDOFF` §4 finding 3).
+
+**Verified in Studio**, live, with the guard flipped in memory only (on-disk value
+re-checked as `false` afterwards):
+
+| | |
+| --- | --- |
+| suite | **141 passed, 0 failed** (was 118; +23 in `tests/Analytics.spec`) |
+| boot | 24 services clean, `AnalyticsService ready (forwarding…)` |
+| join | `session_started` → custom + funnel step 1; onboarding step 1 |
+| session gift | `LogEconomyEvent` fired with the `session_gift` sku |
+| buy a chair | economy sink → `first_item_purchased` → **funnel step 5** |
+| place it | `first_furniture_placed` → **funnel step 2** |
+| **API warnings** | **zero** across every call |
+
+The funnel steps fired without a single line of funnel code in any service —
+they come from `Config.primaryFunnel`.
+
+⚠️ Not verifiable locally: that the events actually **land** on the dashboard.
+That needs the published place (this build is PlaceId 0) and a few hours for
+Roblox to aggregate. Owner-verified after the next publish.
+
+### Decision — 2026-08-09 — "more customers than chairs" resolved as rush hours
+
+`SESSION_HANDOFF` §7 had been open since 2026-08-06. The owner chose **(b) rush
+hours**: repeated bounded windows where seats bind, rather than **(a)** letting
+chairs raise the arrival cap. (a) would have re-opened what economy fix #4 closed
+— that fix cut angry walkouts 2,201 → 752 over 60 hours. Not built yet; this only
+records the decision so the option is no longer open.
+
 ### Fix — 2026-08-06 — furniture measured against a person, one item at a time
 
 Owner: *"all items that i put like chairs tables etc are too big"*. They were, and

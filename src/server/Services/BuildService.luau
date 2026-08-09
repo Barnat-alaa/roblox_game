@@ -608,11 +608,11 @@ local function handleBuyExpansion(player: Player)
 	end
 	-- Check there is a tier left BEFORE spending, so a maxed café is never charged.
 	local cost = nextExpansionCost(data)
-	if not cost or not economy:TrySpendCoins(player, cost) then
+	if not cost or not economy:TrySpendCoins(player, cost, "shop_expansion") then
 		return
 	end
 	if not raiseExpansionTier(player, "coins", cost) then
-		economy:AddCoins(player, cost) -- nothing applied; hand the coins back
+		economy:AddCoins(player, cost, "refund_expansion") -- nothing applied; hand the coins back
 	end
 end
 
@@ -682,6 +682,12 @@ local function handlePlace(player: Player, payload: unknown)
 	changed[placed.instanceId] = true
 	respawnFurniture(player, data, changed)
 	DataService:Push(player)
+	local analytics = ServiceRegistry.get("AnalyticsService")
+	if analytics then
+		-- Step 2 of the primary funnel ("place furniture") — see Config/Analytics.
+		analytics:TrackOnce(player, "first_furniture_placed", { item = catalogId })
+		analytics:Track(player, "furniture_placed", { item = catalogId })
+	end
 end
 
 -- Move an ALREADY-PLACED item to a new cell/rotation, without the

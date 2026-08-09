@@ -211,32 +211,40 @@ deliverable per PR, co-author to `Claude <noreply@anthropic.com>`.
 1. **Garden items (B5).** The player owns land behind the café and there are
    **zero** placeable outdoor items. Biggest content gap. `docs/ASSET_SHOPPING_LIST.md`
    lists candidates (flowers, hedges, bench, fountain, arch, lanterns).
-2. **Rush hours.** Proposed and not built. The honest way to make chairs matter
-   repeatedly without raising the arrival cap — see §7.
+2. **Rush hours.** Design **settled 2026-08-09** (§7) and not built. The honest
+   way to make chairs matter repeatedly without raising the arrival cap.
 3. **HUD shows behind the intro card.** Cosmetic. Note that the intro DISABLES
    those ScreenGuis (§4 finding 1), so any fix must not break icon loading.
 4. **Offline settlement still models producers spending shift capacity** — a rule
    the online game abandoned (`ECONOMY_ANALYSIS` §2.3).
 5. **M3** — the "Name your café" prompt is a world `ProximityPrompt`, so Roblox
    renders it dead-centre. Needs a custom prompt style.
-6. **Analytics is a console stub.** Nothing reaches the Roblox dashboard.
+6. ~~**Analytics is a console stub.**~~ **DONE 2026-08-09** — custom events, both
+   funnels and economy events forward to Roblox. Studio deliberately does not
+   report. That the events LAND on the dashboard still needs the published place.
 7. **No ProfileStore session locking.** Duplication/data-loss risk with traction.
 
 ---
 
-## 7. ONE DESIGN DECISION AWAITING THE OWNER
+## 7. THE DESIGN DECISION — SETTLED 2026-08-09
 
 **"More customers than chairs."** Chairs do not raise the arrival cap, because
 arrivals are capped at what the kitchen can serve — and lifting that is exactly
 what economy fix #4 removed (it cut angry walkouts 2,201 → 752 over 60h). Two
-options were put to the owner and neither chosen yet:
+options were put to the owner:
 
 - **(a)** chairs raise the cap — the requested loop, at the cost of customers you
   cannot feed walking out angry;
 - **(b)** rush hours — repeated moments where seats bind, without permanent
-  failure. **Recommended.**
+  failure.
 
-Do not implement (a) silently.
+**The owner chose (b), rush hours.** ✅ So **(a) is closed — do not implement it**,
+and the arrival cap stays where fix #4 put it.
+
+Rush hours are **not built yet**; §6 item 2 is now an ordinary backlog feature
+with its design settled. The shape agreed: bounded windows (~5 min, roughly every
+20 min) where demand and payouts both ×2, so seats bind repeatedly without a
+permanent failure state. `ECONOMY_ANALYSIS` §7 item 1 has the original sketch.
 
 ---
 

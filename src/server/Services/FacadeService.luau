@@ -484,7 +484,7 @@ local function handleSetFacade(player: Player, payload: unknown)
 	if not changed then
 		return -- nothing new: no charge, no rebuild
 	end
-	if not EconomyService:TrySpendCoins(player, Facade.changePrice) then
+	if not EconomyService:TrySpendCoins(player, Facade.changePrice, "shop_facade") then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "insufficient_coins" })
 		return

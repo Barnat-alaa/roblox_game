@@ -229,7 +229,7 @@ local function handleBuyStockPack(player: Player, payload: unknown)
 
 	-- Charge only if the pack would actually deliver something: a café already at
 	-- the per-recipe cap should not pay for nothing.
-	if not EconomyService:TrySpendCoins(player, pack.coinCost) then
+	if not EconomyService:TrySpendCoins(player, pack.coinCost, "shop_stock_pack") then
 		Remotes.event("Notify"):FireClient(player, {
 			kind = "upgrade_blocked",
 			text = "Not enough coins — " .. pack.coinCost .. " needed.",
@@ -239,7 +239,7 @@ local function handleBuyStockPack(player: Player, payload: unknown)
 	local granted = KitchenService:GrantStockPack(player, pack.amount)
 	if granted <= 0 then
 		-- Refund: nothing landed, so the spend is undone rather than pocketed.
-		EconomyService:AddCoins(player, pack.coinCost)
+		EconomyService:AddCoins(player, pack.coinCost, "refund_stock_pack")
 		Remotes.event("Notify"):FireClient(player, {
 			kind = "upgrade_blocked",
 			text = "Your shelves are already full.",

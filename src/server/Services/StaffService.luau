@@ -802,7 +802,7 @@ function StaffService.HireStaff(_self: any, player: Player, typeId: string): boo
 			locked = m
 		end
 	end
-	if not EconomyService:TrySpendCoins(player, def.hireCost) then
+	if not EconomyService:TrySpendCoins(player, def.hireCost, "staff_hire") then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "insufficient_coins" })
 		return false
@@ -849,7 +849,7 @@ function StaffService.UpgradeStaff(_self: any, player: Player, staffId: string):
 		return false
 	end
 	local cost = EconomyConfig.staffUpgradeCostBase * level
-	if not EconomyService:TrySpendCoins(player, cost) then
+	if not EconomyService:TrySpendCoins(player, cost, "staff_upgrade") then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "insufficient_coins" })
 		return false

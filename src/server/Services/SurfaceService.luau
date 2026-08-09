@@ -349,7 +349,7 @@ local function handlePaint(player: Player, payload: unknown)
 		return
 	end
 
-	if not EconomyService:TrySpendCoins(player, price) then
+	if not EconomyService:TrySpendCoins(player, price, "shop_surface") then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "insufficient_coins" })
 		return

@@ -50,11 +50,6 @@ The player owns land behind the café and there is **not one placeable outdoor
 item**. Buying an expansion gives space with nothing to put in it. Candidates are
 listed in `docs/ASSET_SHOPPING_LIST.md`.
 
-### Analytics reaches nobody
-`AnalyticsService` logs to the console only. Roblox's `AnalyticsService`
-(`LogCustomEvent`, funnel steps) is not wired, so there will be no funnel or
-drop-off data at launch.
-
 ### No ProfileStore session locking
 `DataService` uses plain DataStore calls. Its public API was designed for a
 ProfileStore swap, but until that happens a player somehow active on two servers
@@ -83,6 +78,14 @@ risks duplication or data loss, with no rollback tooling.
 - **Old `preparationTime` / `baseQuality` recipe fields are unused** — prune or use.
 
 ---
+
+## Resolved on 2026-08-09 (kept so they are not re-reported)
+
+- Analytics reaching nobody. `AnalyticsService` now forwards to Roblox's
+  `AnalyticsService` — custom events, both funnels, and economy events — while
+  still logging to Output. Studio deliberately does not report, so playtests
+  cannot pollute the live funnel. Verified live in Studio with the guard flipped
+  in memory: every call accepted, **zero API warnings**.
 
 ## Resolved on 2026-08-06 (kept so they are not re-reported)
 

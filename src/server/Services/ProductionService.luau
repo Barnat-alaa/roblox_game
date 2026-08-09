@@ -150,7 +150,7 @@ local function startJob(
 		masteryLevel,
 		Kitchen.masteryCostReductionPerStar
 	)
-	if not EconomyService:TrySpendCoins(player, cost) then
+	if not EconomyService:TrySpendCoins(player, cost, "production_plan") then
 		return false
 	end
 	if not CafeOperationsService:TryUseCapacity(player, recipe.staffRole, capacityCost) then

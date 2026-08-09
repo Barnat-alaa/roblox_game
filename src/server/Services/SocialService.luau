@@ -230,14 +230,14 @@ function SocialService.TryWork(
 
 	local pay = tonumber(Neighbour.payPerAction[actionKey]) or Neighbour.defaultPay
 	s.friendship[ownerKey] = (tonumber(s.friendship[ownerKey]) or 0) + Neighbour.friendshipPerAction
-	EconomyService:AddCoins(worker, pay)
+	EconomyService:AddCoins(worker, pay, "neighbour_work")
 
 	-- "Good Neighbour": first paid help of the day at ANY neighbour, once daily.
 	local bonus = 0
 	if s.lastGoodNeighbourDay ~= d then
 		s.lastGoodNeighbourDay = d
 		bonus = Neighbour.goodNeighbourBonus
-		EconomyService:AddCoins(worker, bonus)
+		EconomyService:AddCoins(worker, bonus, "neighbour_work_bonus")
 	end
 	DataService:Push(worker)
 

@@ -193,7 +193,7 @@ local function handleBuy(player: Player)
 	if not data then
 		return
 	end
-	if not EconomyService:TrySpendCoins(player, Mischief.bombCost) then
+	if not EconomyService:TrySpendCoins(player, Mischief.bombCost, "smell_bomb") then
 		tell(player, "mischief_blocked", "Not enough coins for a smell bomb.")
 		return
 	end
