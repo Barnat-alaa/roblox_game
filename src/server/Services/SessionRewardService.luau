@@ -60,7 +60,7 @@ local function grant(player: Player, reason: string)
 	if reward.kind == "reputation" then
 		EconomyService:AddReputation(player, reward.amount)
 	else
-		EconomyService:AddCoins(player, reward.amount)
+		EconomyService:AddCoins(player, reward.amount, "session_gift")
 	end
 
 	local char = player.Character

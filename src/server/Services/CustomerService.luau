@@ -203,7 +203,7 @@ local function bumpCombo(player: Player, position: Vector3)
 	end
 	if state.count >= 2 and EconomyService then
 		local bonus = math.min(state.count, 10) * 2
-		EconomyService:AddCoins(player, bonus)
+		EconomyService:AddCoins(player, bonus, "serve_combo")
 		Fx.floatText(
 			position + Vector3.new(0, 5.6, 0),
 			string.format("COMBO ×%d  +%d coins", state.count, bonus),
@@ -932,7 +932,7 @@ local function dropTip(player: Player, seatCf: CFrame, amount: number)
 			return
 		end
 		claimed = true
-		EconomyService:AddCoins(player, amount)
+		EconomyService:AddCoins(player, amount, "customer_tip")
 		Fx.coinBurst(tip.Position, 5)
 		Fx.floatText(tip.Position + Vector3.new(0, 1, 0), "+" .. tostring(amount) .. " coins")
 		if GoalService then
@@ -1020,7 +1020,7 @@ local function dropVipGift(player: Player, seatCf: CFrame)
 		if reward.kind == "reputation" then
 			EconomyService:AddReputation(who, reward.amount)
 		else
-			EconomyService:AddCoins(who, reward.amount)
+			EconomyService:AddCoins(who, reward.amount, "gift_box")
 		end
 		Fx.coinBurst(box.Position, 14)
 		Fx.floatText(

@@ -11,6 +11,7 @@ local Progression = require(Shared.Config.Progression)
 local Tutorial = require(Shared.Config.Tutorial)
 local Recipes = require(Shared.Config.Recipes)
 local EconomyConfig = require(Shared.Config.Economy)
+local Analytics = require(Shared.Config.Analytics)
 local RateLimiter = require(Shared.Utilities.RateLimiter)
 local Remotes = require(Shared.Network.Remotes)
 
@@ -92,11 +93,20 @@ local function handleTutorialStep(player: Player, stepIndex: unknown)
 			step = stepIndex,
 			id = Tutorial.steps[stepIndex].id,
 		})
+		-- Roblox's onboarding funnel. Joining is step 1, so tutorial step N is
+		-- onboarding step N + offset. The guards above (index must be exactly
+		-- tutorialStep + 1, and nothing runs once tutorialCompleted) are what make
+		-- this once-per-player, which is what the funnel report assumes.
+		AnalyticsService:TrackOnboardingStep(
+			player,
+			stepIndex + Analytics.onboarding.tutorialStepOffset,
+			Tutorial.steps[stepIndex].id
+		)
 	end
 
 	if stepIndex == #Tutorial.steps then
 		data.stats.tutorialCompleted = true
-		EconomyService:AddCoins(player, Tutorial.completionRewardCoins)
+		EconomyService:AddCoins(player, Tutorial.completionRewardCoins, "tutorial_reward")
 		Remotes.event("Notify"):FireClient(player, {
 			kind = "tutorial_done",
 			reward = Tutorial.completionRewardCoins,

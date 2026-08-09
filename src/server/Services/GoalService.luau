@@ -161,7 +161,7 @@ function GoalService.Bump(_self: any, player: Player, goalId: string, amount: nu
 				goal.done = true
 				local reward = Goals.rewardCoins[index] or 30
 				granting[player.UserId] = true
-				EconomyService:AddCoins(player, reward)
+				EconomyService:AddCoins(player, reward, "daily_goal")
 				granting[player.UserId] = nil
 				Remotes.event("Notify"):FireClient(player, {
 					kind = "goal_done",
@@ -185,7 +185,7 @@ function GoalService.Bump(_self: any, player: Player, goalId: string, amount: nu
 						else 1
 					daily.lastAllDoneDate = daily.dateKey
 					granting[player.UserId] = true
-					EconomyService:AddCoins(player, Goals.allDoneBonus)
+					EconomyService:AddCoins(player, Goals.allDoneBonus, "daily_goal_all")
 					granting[player.UserId] = nil
 					Remotes.event("Notify"):FireClient(player, {
 						kind = "streak_day",
@@ -201,7 +201,7 @@ function GoalService.Bump(_self: any, player: Player, goalId: string, amount: nu
 						then
 							data.trophies[tostring(milestone)] = true
 							granting[player.UserId] = true
-							EconomyService:AddCoins(player, Goals.trophyBonusCoins)
+							EconomyService:AddCoins(player, Goals.trophyBonusCoins, "goal_trophy")
 							granting[player.UserId] = nil
 							Remotes.event("Notify"):FireClient(player, {
 								kind = "trophy_earned",

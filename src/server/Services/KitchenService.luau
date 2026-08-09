@@ -294,7 +294,10 @@ function KitchenService.AddEmergencyServing(_self: any, player: Player, recipeId
 			break
 		end
 	end
-	if not hasAppliance or not EconomyService:TrySpendCoins(player, recipe.ingredientCost) then
+	if
+		not hasAppliance
+		or not EconomyService:TrySpendCoins(player, recipe.ingredientCost, "kitchen_ingredients")
+	then
 		return false
 	end
 	local now = os.time()
@@ -1008,7 +1011,7 @@ local function grantConsumption(
 ): number
 	local recipe = Recipes[recipeId]
 	local payout = KitchenService:servingPayout(recipe)
-	EconomyService:AddCoins(player, payout)
+	EconomyService:AddCoins(player, payout, "customer_payment")
 	EconomyService:AddReputation(player, EconomyConfig.reputationPerServe)
 	data.stats.customersServed += 1
 	kitchen.stats.served += 1
@@ -1207,7 +1210,7 @@ local function handleStartCook(player: Player, instanceId: unknown, recipeId: un
 	-- When ingredients are enforced they ARE the cost (already paid at the market),
 	-- so a manual cook draws the pantry only — charging effCost too would double-bill.
 	if not Kitchen.enforceIngredients then
-		if not EconomyService:TrySpendCoins(player, effCost) then
+		if not EconomyService:TrySpendCoins(player, effCost, "kitchen_batch") then
 			Remotes.event("Notify"):FireClient(player, {
 				kind = "error",
 				reason = "cant_afford_ingredients",
@@ -1274,7 +1277,7 @@ local function finishCook(
 				)
 		)
 		if bonus > 0 then
-			EconomyService:AddCoins(player, bonus)
+			EconomyService:AddCoins(player, bonus, "mastery_bonus")
 		end
 	end
 

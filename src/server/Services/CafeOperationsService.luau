@@ -493,7 +493,7 @@ function CafeOperationsService.ResumeAfterOffline(_self: any, player: Player, no
 		end
 	end
 	if earnings > 0 then
-		EconomyService:AddCoins(player, earnings)
+		EconomyService:AddCoins(player, earnings, "offline_earnings")
 	end
 	state.lastSeenAt = now
 	state.lastOffline = {

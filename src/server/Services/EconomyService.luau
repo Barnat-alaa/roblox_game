@@ -22,11 +22,25 @@ EconomyService.Name = "EconomyService"
 local DataService: any
 local ProgressionService: any
 local GoalService: any
+local AnalyticsService: any
 
 local buyLimiter =
 	RateLimiter.new(EconomyConfig.maxRequestsPerWindow, EconomyConfig.rateWindowSeconds)
 
-function EconomyService.TrySpendCoins(_self: any, player: Player, amount: number): boolean
+-- `sku` names the flow for analytics (e.g. "shop_furniture", "session_gift"). It
+-- is OPTIONAL and affects nothing but telemetry — an unnamed flow still spends or
+-- grants normally and reports as Config/Analytics.economy.unknownSku.
+--
+-- These two functions are the ONLY places `data.coins` changes, which is why the
+-- economy event is emitted here rather than at the ~28 call sites: the ending
+-- balance is correct by construction and a future coin path cannot forget to
+-- report itself.
+function EconomyService.TrySpendCoins(
+	_self: any,
+	player: Player,
+	amount: number,
+	sku: string?
+): boolean
 	if amount < 0 then
 		return false
 	end
@@ -36,10 +50,13 @@ function EconomyService.TrySpendCoins(_self: any, player: Player, amount: number
 	end
 	data.coins -= amount
 	DataService:Push(player)
+	if AnalyticsService then
+		AnalyticsService:TrackEconomy(player, false, amount, data.coins, sku)
+	end
 	return true
 end
 
-function EconomyService.AddCoins(_self: any, player: Player, amount: number)
+function EconomyService.AddCoins(_self: any, player: Player, amount: number, sku: string?)
 	if amount <= 0 then
 		return
 	end
@@ -56,6 +73,12 @@ function EconomyService.AddCoins(_self: any, player: Player, amount: number)
 	data.coins += granted
 	data.stats.totalCoinsEarned += granted
 	DataService:Push(player)
+	-- Reports the BOOSTED amount, because that is what actually entered the
+	-- balance; a dashboard that showed the pre-boost figure would not reconcile
+	-- against the ending balance beside it.
+	if AnalyticsService then
+		AnalyticsService:TrackEconomy(player, true, granted, data.coins, sku)
+	end
 	if GoalService then
 		GoalService:Bump(player, "earn_coins", granted)
 	end
@@ -113,7 +136,7 @@ local function handlePurchase(player: Player, catalogId: unknown)
 		Remotes.event("Notify"):FireClient(player, { kind = "error", reason = "level_locked" })
 		return
 	end
-	if not EconomyService:TrySpendCoins(player, def.price) then
+	if not EconomyService:TrySpendCoins(player, def.price, "shop_furniture") then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "insufficient_coins" })
 		return
@@ -121,6 +144,11 @@ local function handlePurchase(player: Player, catalogId: unknown)
 	data.inventory[catalogId] = (data.inventory[catalogId] or 0) + 1
 	DataService:Push(player)
 	Remotes.event("Notify"):FireClient(player, { kind = "purchased", item = catalogId })
+	if AnalyticsService then
+		-- Step 5 of the primary funnel ("buy decoration") — see Config/Analytics.
+		AnalyticsService:TrackOnce(player, "first_item_purchased", { item = catalogId })
+		AnalyticsService:Track(player, "item_purchased", { item = catalogId, price = def.price })
+	end
 end
 
 -- Bulk-buy ingredients into the pantry. The client sends only what it wants to
@@ -159,7 +187,7 @@ local function handleBuyIngredient(player: Player, payload: unknown)
 	if cost <= 0 then
 		return
 	end
-	if not EconomyService:TrySpendCoins(player, cost) then
+	if not EconomyService:TrySpendCoins(player, cost, "shop_ingredient") then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "insufficient_coins" })
 		return
@@ -181,6 +209,7 @@ function EconomyService.Init(_self: any)
 	DataService = ServiceRegistry.get("DataService")
 	ProgressionService = ServiceRegistry.get("ProgressionService")
 	GoalService = ServiceRegistry.get("GoalService")
+	AnalyticsService = ServiceRegistry.get("AnalyticsService")
 end
 
 function EconomyService.Start(_self: any)
