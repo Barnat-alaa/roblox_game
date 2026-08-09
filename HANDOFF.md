@@ -1,11 +1,16 @@
 # PROJECT HANDOFF — Social Café City (working title)
 
-_Last updated: 2026-07-22. This is the single source of truth for picking the
+_Last updated: 2026-08-06. This is the single source of truth for picking the
 project up — by the owner, a new developer, or a fresh AI session. Read this
 before touching anything, then `docs/SESSION_HANDOFF.md` for what shipped most
 recently and `docs/GAMEPLAY_DIRECTION.md` for what the game actually is._
 
 ---
+
+> **Start with `docs/SESSION_HANDOFF.md`.** It is the live pick-up doc: what
+> shipped most recently, what the owner must do to launch, the hard-won Studio
+> testing skills, and the known-open list. This file is the stable background —
+> the rails, the architecture, and where everything lives.
 
 ## 1. What this project is
 
