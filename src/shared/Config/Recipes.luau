@@ -22,7 +22,19 @@ local Recipes: { [string]: Types.RecipeDefinition } = {
 		category = "Coffee",
 		ingredientCost = 3,
 		ingredients = { coffee_beans = 1, sugar = 1 },
-		basePrice = 12,
+		-- 12 → 14 on 2026-08-09. Espresso netted **1 coin a serving** in the case
+		-- that actually happens: the waiter serves it, so the payout is
+		-- floor(floor(12 × 0.5) × 0.8) = 4 against 3 coins of ingredients. A
+		-- level-1 café produced 40/hour and, after spoilage, LOST money on coffee —
+		-- which is why its whole income was 10 coins/hour and session gifts
+		-- dwarfed it (docs/ECONOMY_STUDY_2026-08-09.md §7).
+		--
+		-- The double floor() punishes cheap dishes hardest: espresso lost 33% of
+		-- its payout to the staff multiplier and rounding, where quiche loses 21%.
+		-- At 14 the payout becomes 5, so the margin doubles to 2 and net rises from
+		-- 1.00 to 2.00 coins per work-minute — still the LOWEST in the game, so the
+		-- ladder is intact (cappuccino at level 2 is 2.14).
+		basePrice = 14,
 		preparationTime = 3,
 		applianceId = "coffee_machine",
 		requiredLevel = 1,
@@ -284,7 +296,20 @@ local Recipes: { [string]: Types.RecipeDefinition } = {
 		id = "slow_roast",
 		displayName = "Overnight Roast Blend",
 		category = "Coffee",
-		ingredientCost = 30,
+		-- 30 → 18 on 2026-08-09. This was the ONLY recipe whose declared
+		-- `ingredientCost` disagreed with its own `ingredients` table: 8 beans at 2
+		-- plus 2 sugar at 1 is **18**, not 30. The other thirteen match exactly.
+		--
+		-- It survived because the margin spec skips any recipe without
+		-- `productionMinutes`, and slow_roast deliberately has none — it is not an
+		-- auto-plan dish at all but an 8-hour overnight MANUAL batch (`cookTime`
+		-- 28800, 40 servings, "start it before bed"). `handleStartCook` needs only
+		-- `cookTime` and the appliance, so it works; it is simply invisible to the
+		-- plan, and therefore was invisible to the test that would have caught this.
+		--
+		-- Under `enforceIngredients` the pantry IS the cost, so this number never
+		-- reached a player's coins — it only made the forecast lie by 67%.
+		ingredientCost = 18,
 		ingredients = { coffee_beans = 8, sugar = 2 },
 		basePrice = 50,
 		preparationTime = 10,

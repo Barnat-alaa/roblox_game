@@ -5,6 +5,61 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fix — 2026-08-09 — espresso's margin, slow_roast's cost, and the two blind spots that hid them
+
+**Espresso netted 1 coin a serving** in the case that actually happens — the
+waiter serves it, so the payout is `floor(floor(12 × 0.5) × 0.8)` = **4** against
+3 coins of ingredients. A level-1 café produced 40/hour and, after spoilage, LOST
+money on coffee. That single number was why a level-1 café earned 10 coins/hour
+and why session gifts dwarfed it.
+
+The double `floor()` punishes cheap dishes hardest: espresso lost **33%** of its
+payout to the staff multiplier and rounding, where quiche loses 21%.
+
+`basePrice` **12 → 14** makes the payout 5, doubling the margin to 2 and taking
+net from **1.00 → 2.00 coins per work-minute**. Espresso is still the cheapest
+coffee in the game, so the ladder holds (cappuccino at level 2 is 2.14).
+
+| | before | after |
+| --- | ---: | ---: |
+| level-1 café income | 10 coins/h | **98 coins/h** |
+| café share of income at L1 | 15% | **62%** |
+| café share at L10 | 66% | **71%** |
+
+Combined with the gift cut earlier today, **playing now beats idling from level
+1** — it used to take until level 6.
+
+**I was wrong about `slow_roast`.** The study called it "a dead level-8 unlock
+that can never be produced". It is not: `handleStartCook` needs only `cookTime`
+and the appliance, and slow_roast is an intentional **8-hour overnight MANUAL
+batch** (`cookTime = 28800`, 40 servings, "start it before bed") that is
+deliberately excluded from the auto-plan. `Recipes.spec` already said so in a
+comment I had not read when I wrote the finding.
+
+What WAS wrong with it: `ingredientCost` declared **30** while its own
+`ingredients` table (8 beans at 2 + 2 sugar at 1) is worth **18** — the only such
+mismatch in fourteen recipes. Under `enforceIngredients` the pantry is the real
+cost, so it never reached a player's coins; it only made the forecast lie by 67%.
+Now **18**.
+
+**Both blind spots are now closed by tests** (165 → 167):
+
+- `tests/Recipes.spec` asserts the **STAFF-served** margin, not just the manual
+  one. The old check used `floor(price × 0.5)` = 6, so espresso measured a healthy
+  50% while the game paid 1 coin. This is the test that would have caught it.
+- A new spec asserts every recipe's declared `ingredientCost` equals its own
+  ingredients at market price. That is the test that would have caught slow_roast
+  — which the margin test structurally could not, because it skips anything
+  without `productionMinutes`.
+
+**Verified:** 167 passed, 0 failed. Live modules read back `espresso.basePrice =
+14` (staff payout 5, net 2) and `slow_roast.ingredientCost = 18`.
+
+Left alone deliberately: **tea is now the thinnest dish** at 1.54 net/work-min,
+below espresso at the same level. Lifting it would push it past cappuccino and
+invert the level-1→2 step, so it stays as the weaker of the two starters.
+
+
 ### Fix — 2026-08-09 — the satisfaction bar and the gift ratio
 
 Both were findings of `docs/ECONOMY_STUDY_2026-08-09.md`, fixed on owner request.
