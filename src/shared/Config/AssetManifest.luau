@@ -66,20 +66,20 @@ local AssetManifest = {
 		coffee_machine = {
 			assetId = 122811151607354,
 			name = "Coffee Machine Espresso (Crazer1Shifteru1Soni)",
-			height = 2.53,
-			maxSpan = 10.1,
+			height = 3.29,
+			maxSpan = 13.13,
 		},
 		oven = {
 			assetId = 2866867999,
 			name = "Ze pizza oven (Frenzzyy)",
-			height = 5.39,
-			maxSpan = 17.6,
+			height = 7.01,
+			maxSpan = 22.88,
 		},
 		counter = {
 			assetId = 8509855137,
 			name = "Counter and Cash Register (oceanicwavss)",
-			height = 3.71,
-			maxSpan = 52.8,
+			height = 4.82,
+			maxSpan = 68.64,
 			yaw = 90, -- native long axis is on Z; rotate it onto the wide X span
 			-- Stretch wider without making it taller (owner request). Measured in
 			-- Studio: the normalised counter body is 9.38 studs long before this
@@ -101,118 +101,118 @@ local AssetManifest = {
 		chair_wood = {
 			assetId = 14269301866,
 			name = "Realistic Chair (Chuba7)",
-			height = 3.03,
-			maxSpan = 7.5,
+			height = 3.94,
+			maxSpan = 9.75,
 			yaw = 180, -- native back is -Z; flip it to match the game's +Z chair back
 		},
 		-- Priorité 4 interior (owner haul 2026-07-17):
 		painting_wall = {
 			assetId = 100568868323466,
 			name = "Desert Painting (owner pick)",
-			height = 2.02,
-			maxSpan = 16.3,
+			height = 3.03,
+			maxSpan = 24.45,
 			liftY = 4.6,
 		},
 		menu_board = {
 			assetId = 105938474697422,
 			name = "Cafe Menu Board",
-			height = 3.71,
-			maxSpan = 7.9,
+			height = 5.56,
+			maxSpan = 11.85,
 		},
 		ceiling_lamp = {
 			assetId = 98590526337131,
 			name = "Ceiling Lamp Modern",
-			height = 1.52,
-			maxSpan = 7.5,
+			height = 2.28,
+			maxSpan = 11.25,
 			liftY = 8.2,
 		},
 		shelf_plants = {
 			assetId = 115524597372020,
 			name = "Garden Shelf Decor",
-			height = 1.52,
-			maxSpan = 16.3,
+			height = 2.28,
+			maxSpan = 24.45,
 		},
 		shelf_wall = {
 			assetId = 71513583918977,
 			name = "Wall Shelf Bookshelf",
-			height = 1.35,
-			maxSpan = 16.3,
+			height = 2.03,
+			maxSpan = 24.45,
 			liftY = 4.6,
 		},
 		wall_clock = {
 			assetId = 121238777618172,
 			name = "Regulator Wall Clock",
-			height = 1.18,
-			maxSpan = 7.5,
+			height = 1.77,
+			maxSpan = 11.25,
 			liftY = 5.6,
 		},
 		curtains = {
 			assetId = 129812037524677,
 			name = "Window Curtains",
-			height = 5.73,
-			maxSpan = 16.3,
+			height = 8.6,
+			maxSpan = 24.45,
 			liftY = 2.6,
 		},
 		booth_diner = {
 			assetId = 8740051429,
 			name = "Diner Booth",
-			height = 4.04,
-			maxSpan = 25.1,
+			height = 5.25,
+			maxSpan = 32.63,
 		},
 		bar_stool = {
 			assetId = 127833501873867,
 			name = "Bar Stool",
-			height = 3.37,
-			maxSpan = 7.0,
+			height = 4.38,
+			maxSpan = 9.1,
 		},
 		coat_rack = {
 			assetId = 18647331589,
 			name = "Coat Hanger",
-			height = 5.73,
-			maxSpan = 7.0,
+			height = 8.6,
+			maxSpan = 10.5,
 		},
 		cake_display = {
 			assetId = 175775615,
 			name = "Cake Display Case",
-			height = 4.55,
-			maxSpan = 16.3,
+			height = 5.92,
+			maxSpan = 21.19,
 		},
 		-- Owner haul 2026-07-19 — the last 5 greybox shop items get real models.
 		prep_station = {
 			assetId = 100119851703802,
 			name = "Kitchen Counter/Prep (owner pick)",
-			height = 3.2,
-			maxSpan = 16.7,
+			height = 4.16,
+			maxSpan = 21.71,
 		},
 		table_round = {
 			assetId = 2052055475,
 			name = "Glass Table (owner pick)",
-			height = 2.53,
+			height = 3.29,
 			-- One cell wide, matching the 1x1 footprint (displayScale then
 			-- grows it to fill the space between the chairs).
-			maxSpan = 7.5,
+			maxSpan = 9.75,
 		},
 		plant_small = {
 			assetId = 111366669245364,
 			name = "Low Poly Potted Plant",
-			height = 2.36,
-			maxSpan = 7.5,
+			height = 3.54,
+			maxSpan = 11.25,
 		},
 		lamp_floor = {
 			assetId = 101194656934237,
 			name = "Floor Lamp (owner pick)",
-			height = 5.22,
-			maxSpan = 7.0,
+			height = 7.83,
+			maxSpan = 10.5,
 		},
 		rug_round = {
 			assetId = 12141085266,
 			name = "KotSS Carpet (owner pick)",
-			height = 0.1,
+			height = 0.15,
 			-- A rug is the one piece sized by SPAN, not height (`flat`), so maxSpan IS
 			-- its diameter. Scaling it with the old global multiplier left it 16.7
 			-- studs across a 2x2 (8-stud) footprint — a rug wider than the room's
 			-- walkway. 9.5 gives the slight overhang a rug should have under a table.
-			maxSpan = 9.5,
+			maxSpan = 14.25,
 			flat = true,
 		},
 		-- ————— Owner haul 2026-08-06 —————
@@ -221,15 +221,15 @@ local AssetManifest = {
 		painting_classic = {
 			assetId = 13018552064,
 			name = "Painting (Creator Store, owner pick)",
-			height = 2.02,
-			maxSpan = 16.3,
+			height = 3.03,
+			maxSpan = 24.45,
 			liftY = 4.6,
 		},
 		painting_spirit = {
 			assetId = 5109258069,
 			name = "Spirit Painting (Creator Store, owner pick)",
-			height = 2.02,
-			maxSpan = 16.3,
+			height = 3.03,
+			maxSpan = 24.45,
 			liftY = 4.6,
 			-- Imports thin-on-Z; painting_wall and the rest are thin-on-X, so turn
 			-- it to match or it hangs edge-on to the wall (measured).
@@ -238,15 +238,15 @@ local AssetManifest = {
 		painting_floppa = {
 			assetId = 9561643580,
 			name = "Floppa Painting (Creator Store, owner pick)",
-			height = 2.02,
-			maxSpan = 16.3,
+			height = 3.03,
+			maxSpan = 24.45,
 			liftY = 4.6,
 		},
 		painting_rock = {
 			assetId = 8778226356,
 			name = "The Rock Painting (Creator Store, owner pick)",
-			height = 2.02,
-			maxSpan = 16.3,
+			height = 3.03,
+			maxSpan = 24.45,
 			liftY = 4.6,
 			-- No yaw: it imports thin-on-X, which is already the pose painting_wall
 			-- hangs in. Turning it would be the thing that puts it edge-on.
@@ -254,32 +254,32 @@ local AssetManifest = {
 		menu_cafe = {
 			assetId = 73299412019596,
 			name = "Cafe Menu Decor (Creator Store, owner pick)",
-			height = 3.03,
-			maxSpan = 14.5,
+			height = 4.54,
+			maxSpan = 21.75,
 		},
 		table_bistro = {
 			assetId = 530919922,
 			name = "Table and Chair (Creator Store, owner pick)",
-			height = 2.53,
-			maxSpan = 7.9,
+			height = 3.29,
+			maxSpan = 10.27,
 		},
 		table_cloth = {
 			assetId = 92963919667541,
 			name = "Dining Table Cloth Decor (Creator Store, owner pick)",
-			height = 2.63,
-			maxSpan = 7.9,
+			height = 3.42,
+			maxSpan = 10.27,
 		},
 		chair_metal = {
 			assetId = 12546134258,
 			name = "Metal Chair (Creator Store, owner pick)",
-			height = 2.86,
-			maxSpan = 7.5,
+			height = 3.72,
+			maxSpan = 9.75,
 		},
 		chair_royal = {
 			assetId = 78583546266567,
 			name = "Royal Chair Throne (Creator Store, owner pick)",
-			height = 4.55,
-			maxSpan = 7.9,
+			height = 5.92,
+			maxSpan = 10.27,
 		},
 		-- SETS. These import LONG on Z, which already matches their 2-wide x
 		-- 3-deep footprint, so they take NO yaw — turning them put the run of
@@ -289,20 +289,20 @@ local AssetManifest = {
 		set_cafe_two = {
 			assetId = 126872456798804,
 			name = "Cafe Table Chair Relax (Creator Store, owner pick)",
-			height = 3.2,
-			maxSpan = 13.0,
+			height = 4.16,
+			maxSpan = 16.9,
 		},
 		set_fancy_two = {
 			assetId = 120624052,
 			name = "Fancy Restaurant Table and two Chairs (Creator Store, owner pick)",
-			height = 3.2,
-			maxSpan = 13.0,
+			height = 4.16,
+			maxSpan = 16.9,
 		},
 		set_diner_four = {
 			assetId = 137409419953709,
 			name = "Restaurant Table Set (Creator Store, owner pick)",
-			height = 3.2,
-			maxSpan = 14.1,
+			height = 4.16,
+			maxSpan = 18.33,
 		},
 	} :: { [string]: FurnitureAsset },
 

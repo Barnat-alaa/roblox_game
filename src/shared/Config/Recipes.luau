@@ -33,7 +33,17 @@ local Recipes: { [string]: Types.RecipeDefinition } = {
 		servings = 3,
 		productionTime = 60,
 		productionYield = 3,
-		spoilTime = 240,
+		-- 240 → 420 (2026-08-09), matching tea, the other level-1 recipe.
+		--
+		-- MEASURED, twice: espresso was the ONLY dish that ever spoiled, and at 240s
+		-- it had the shortest shelf life in the whole catalogue — while being the
+		-- recipe a level-1 café produces ~30/hour of. The newest player, with the
+		-- fewest seats and the slowest service, was handed the fastest-rotting item.
+		-- ECONOMY_ANALYSIS §10.1 assumed "spoilage never binds while the café is
+		-- selling"; a live café with two chairs disproved that — half of production
+		-- rotted. 420s is still joint-shortest in the game, so coffee still goes
+		-- stale; it just survives a normal lull.
+		spoilTime = 420,
 		serveTime = 24,
 		staffRole = "Barista",
 	},
