@@ -1,0 +1,467 @@
+{
+ "_generated": "2026-08-09 via tools/dump_config.luau against the live Config modules",
+ "recipes": {
+  "espresso": {
+   "id": "espresso",
+   "price": 12,
+   "lvl": 1,
+   "rep": 0,
+   "ingcost": 3,
+   "pm": 1.0,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 420,
+   "serveTime": 24,
+   "category": "Coffee"
+  },
+  "tea": {
+   "id": "tea",
+   "price": 15,
+   "lvl": 1,
+   "rep": 0,
+   "ingcost": 3,
+   "pm": 1.3,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 420,
+   "serveTime": 24,
+   "category": "Tea"
+  },
+  "cappuccino": {
+   "id": "cappuccino",
+   "price": 20,
+   "lvl": 2,
+   "rep": 30,
+   "ingcost": 5,
+   "pm": 1.4,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 300,
+   "serveTime": 25,
+   "category": "Coffee"
+  },
+  "sandwich": {
+   "id": "sandwich",
+   "price": 30,
+   "lvl": 2,
+   "rep": 40,
+   "ingcost": 8,
+   "pm": 1.9,
+   "appliance": "prep_station",
+   "role": "Cook",
+   "spoil": 480,
+   "serveTime": 26,
+   "category": "Sandwich"
+  },
+  "croissant": {
+   "id": "croissant",
+   "price": 30,
+   "lvl": 3,
+   "rep": 80,
+   "ingcost": 7,
+   "pm": 1.9,
+   "appliance": "oven",
+   "role": "Cook",
+   "spoil": 720,
+   "serveTime": 24,
+   "category": "Pastry"
+  },
+  "latte": {
+   "id": "latte",
+   "price": 32,
+   "lvl": 4,
+   "rep": 120,
+   "ingcost": 7,
+   "pm": 1.8,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 300,
+   "serveTime": 25,
+   "category": "Coffee"
+  },
+  "muffin": {
+   "id": "muffin",
+   "price": 37,
+   "lvl": 4,
+   "rep": 140,
+   "ingcost": 7,
+   "pm": 2.2,
+   "appliance": "oven",
+   "role": "Cook",
+   "spoil": 900,
+   "serveTime": 24,
+   "category": "Pastry"
+  },
+  "iced_tea": {
+   "id": "iced_tea",
+   "price": 26,
+   "lvl": 5,
+   "rep": 180,
+   "ingcost": 5,
+   "pm": 1.4,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 480,
+   "serveTime": 24,
+   "category": "Tea"
+  },
+  "fruit_salad": {
+   "id": "fruit_salad",
+   "price": 32,
+   "lvl": 5,
+   "rep": 220,
+   "ingcost": 8,
+   "pm": 1.4,
+   "appliance": "prep_station",
+   "role": "Cook",
+   "spoil": 420,
+   "serveTime": 25,
+   "category": "Sandwich"
+  },
+  "mocha": {
+   "id": "mocha",
+   "price": 43,
+   "lvl": 6,
+   "rep": 280,
+   "ingcost": 9,
+   "pm": 1.9,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 360,
+   "serveTime": 26,
+   "category": "Coffee"
+  },
+  "cinnamon_roll": {
+   "id": "cinnamon_roll",
+   "price": 57,
+   "lvl": 6,
+   "rep": 320,
+   "ingcost": 10,
+   "pm": 2.8,
+   "appliance": "oven",
+   "role": "Cook",
+   "spoil": 720,
+   "serveTime": 25,
+   "category": "Pastry"
+  },
+  "club_sandwich": {
+   "id": "club_sandwich",
+   "price": 67,
+   "lvl": 7,
+   "rep": 400,
+   "ingcost": 12,
+   "pm": 2.9,
+   "appliance": "prep_station",
+   "role": "Cook",
+   "spoil": 480,
+   "serveTime": 28,
+   "category": "Sandwich"
+  },
+  "slow_roast": {
+   "id": "slow_roast",
+   "price": 50,
+   "lvl": 8,
+   "rep": 520,
+   "ingcost": 30,
+   "pm": null,
+   "appliance": "coffee_machine",
+   "role": "Barista",
+   "spoil": 1200,
+   "serveTime": 26,
+   "category": "Coffee"
+  },
+  "quiche": {
+   "id": "quiche",
+   "price": 96,
+   "lvl": 9,
+   "rep": 650,
+   "ingcost": 10,
+   "pm": 4.2,
+   "appliance": "oven",
+   "role": "Cook",
+   "spoil": 600,
+   "serveTime": 28,
+   "category": "Pastry"
+  }
+ },
+ "furniture": {
+  "chair_wood": {
+   "price": 15,
+   "lvl": 1,
+   "seats": 1,
+   "category": "Seating"
+  },
+  "chair_metal": {
+   "price": 20,
+   "lvl": 1,
+   "seats": 1,
+   "category": "Seating"
+  },
+  "bar_stool": {
+   "price": 25,
+   "lvl": 1,
+   "seats": 1,
+   "category": "Seating"
+  },
+  "chair_royal": {
+   "price": 90,
+   "lvl": 2,
+   "seats": 1,
+   "category": "Seating"
+  },
+  "booth_diner": {
+   "price": 140,
+   "lvl": 3,
+   "seats": 1,
+   "category": "Seating"
+  },
+  "set_cafe_two": {
+   "price": 110,
+   "lvl": 1,
+   "seats": 2,
+   "category": "Seating"
+  },
+  "set_fancy_two": {
+   "price": 150,
+   "lvl": 2,
+   "seats": 2,
+   "category": "Seating"
+  },
+  "set_diner_four": {
+   "price": 260,
+   "lvl": 3,
+   "seats": 4,
+   "category": "Seating"
+  },
+  "table_round": {
+   "price": 40,
+   "lvl": 1,
+   "seats": 0,
+   "category": "Seating"
+  },
+  "table_bistro": {
+   "price": 45,
+   "lvl": 1,
+   "seats": 0,
+   "category": "Seating"
+  },
+  "table_cloth": {
+   "price": 55,
+   "lvl": 1,
+   "seats": 0,
+   "category": "Seating"
+  },
+  "coffee_machine": {
+   "price": 120,
+   "lvl": 1,
+   "seats": 0,
+   "category": "Appliance",
+   "cookable": true
+  },
+  "oven": {
+   "price": 220,
+   "lvl": 2,
+   "seats": 0,
+   "category": "Appliance",
+   "cookable": true
+  },
+  "prep_station": {
+   "price": 160,
+   "lvl": 2,
+   "seats": 0,
+   "category": "Appliance",
+   "cookable": true
+  },
+  "counter": {
+   "price": 80,
+   "lvl": 1,
+   "seats": 0,
+   "category": "Appliance"
+  },
+  "cake_display": {
+   "price": 95,
+   "lvl": 3,
+   "seats": 0,
+   "category": "Appliance"
+  }
+ },
+ "Kitchen": {
+  "workMinutesBase": 40,
+  "workMinutesPerLevel": 3,
+  "demandHeadroom": 1.3,
+  "useDemandCap": true,
+  "spawnRateMinPerMinute": 0.8,
+  "spawnRateBasePerMinute": 1.2,
+  "spawnRateBestPerMinute": 2.8,
+  "spawnRatePerExtraSeat": 0.04,
+  "spawnRateNoWaiterCap": 1.2,
+  "spawnRatePerWaiterCap": 2.8,
+  "diningSeconds": 45,
+  "lingerSeconds": 90,
+  "buzzStart": 10,
+  "buzzMax": 105,
+  "buzzPerFedCustomer": 1,
+  "buzzPerWalkout": -2,
+  "buzzDecayPerMinute": 0.009,
+  "servingPayoutFraction": 0.5,
+  "freshWindowMultiplier": 2,
+  "freshBonusFraction": 0.15,
+  "xpPerCollect": 10,
+  "welcomeRushCount": 5,
+  "welcomeRushIntervalSeconds": 3.5,
+  "maxMenuSlots": 4
+ },
+ "Economy": {
+  "startingCoins": 150,
+  "xpPerServe": 10,
+  "reputationPerServe": 2,
+  "tipChancePercent": 25,
+  "tipFraction": 0.2,
+  "staffPayoutMultiplier": 0.8,
+  "staffXpMultiplier": 0.5,
+  "staffUpgradeCostBase": 100,
+  "maxPlacedFurniture": 100
+ },
+ "Progression": {
+  "maxLevel": 10,
+  "xpForLevel": {
+   "1": 0,
+   "2": 60,
+   "3": 150,
+   "4": 300,
+   "5": 520,
+   "6": 820,
+   "7": 1220,
+   "8": 1750,
+   "9": 2400,
+   "10": 3200
+  },
+  "reputationForStar": {
+   "1": 50,
+   "2": 200,
+   "3": 600,
+   "4": 1500,
+   "5": 4000
+  }
+ },
+ "Staff": {
+  "barista_mia": {
+   "role": "Barista",
+   "hireCost": 0,
+   "startsHired": true,
+   "maxLevel": 10
+  },
+  "waiter_noah": {
+   "role": "Waiter",
+   "hireCost": 0,
+   "startsHired": true,
+   "maxLevel": 10
+  },
+  "cook_sam": {
+   "role": "Cook",
+   "hireCost": 600,
+   "startsHired": false,
+   "maxLevel": 10
+  },
+  "cleaner_pia": {
+   "role": "Cleaner",
+   "hireCost": 400,
+   "startsHired": false,
+   "maxLevel": 10
+  }
+ },
+ "Operations": {
+  "startingSatisfaction": 86,
+  "maxSatisfaction": 100,
+  "satisfactionPerServe": 0.8,
+  "satisfactionPerManualServe": 1.4,
+  "satisfactionWalkoutLoss": 6,
+  "satisfactionDirtyLoss": 9,
+  "satisfactionNoSeatLoss": 8,
+  "satisfactionPerClean": 0.7,
+  "startingCleanliness": 92,
+  "cleanlinessLossPerDirt": 11,
+  "cleanlinessGainPerClean": 13,
+  "dirtSpawnSeconds": 55,
+  "maxDirt": 4,
+  "dirtyRejectThreshold": 30,
+  "dirtyPatienceThreshold": 65,
+  "minPatienceMultiplier": 0.55,
+  "cleanerCapacityPerMess": 3,
+  "offlineEarningsDivisor": 20,
+  "maxOfflineEarningHours": 8
+ },
+ "SessionRewards": {
+  "intervalSeconds": 900,
+  "rewards": [
+   {
+    "kind": "coins",
+    "min": 12,
+    "max": 28,
+    "weight": 50
+   },
+   {
+    "kind": "coins",
+    "min": 35,
+    "max": 60,
+    "weight": 25
+   },
+   {
+    "kind": "reputation",
+    "min": 8,
+    "max": 18,
+    "weight": 20
+   },
+   {
+    "kind": "coins",
+    "min": 90,
+    "max": 130,
+    "weight": 5
+   }
+  ]
+ },
+ "Goals": {
+  "rewardCoins": [
+   30,
+   40,
+   50
+  ],
+  "allDoneBonus": 25,
+  "trophyBonusCoins": 100,
+  "pool": [
+   {
+    "id": "serve_customers",
+    "target": 8
+   },
+   {
+    "id": "collect_batches",
+    "target": 3
+   },
+   {
+    "id": "earn_coins",
+    "target": 150
+   },
+   {
+    "id": "collect_tips",
+    "target": 2
+   },
+   {
+    "id": "visit_neighbour",
+    "target": 1
+   }
+  ]
+ },
+ "Vip": {
+  "eventIntervalSeconds": 1800,
+  "premiumCoins": 120,
+  "premiumReputation": 15,
+  "premiumMultiplier": 4
+ },
+ "World": {
+  "expansionCosts": [
+   8000,
+   25000
+  ],
+  "plotCount": 10
+ }
+}
