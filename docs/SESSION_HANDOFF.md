@@ -1,4 +1,4 @@
-# Session handoff — Social Café City — 2026-08-06
+# Session handoff — Social Café City — 2026-08-09
 
 _Authoritative pick-up doc. Read this top to bottom, then the docs it points to._
 
@@ -12,7 +12,7 @@ Rokit / Wally, **server-authoritative**, **data-driven** (all tuning in
 `src/shared/Config`). Published privately as DEV place `85898641225605`,
 universe `10501568035`. You drive Roblox Studio through the **Studio MCP**.
 
-**Suite: 118 passed, 0 failed.** Keep it there.
+**Suite: 165 passed, 0 failed.** Keep it there.
 
 ## 1. Read first, in this order
 
@@ -38,7 +38,8 @@ the broken icons — which ruled out half the hypotheses instantly.
 
 In order. Most are dashboard clicks; the whole list is well under an hour.
 
-1. **Publish.** 22 PRs merged 2026-08-06 are NOT on the live place. Open
+1. **Publish.** 24 PRs (2026-08-06 #87–#108, 2026-08-09 #110–#111) are NOT on
+   the live place. Open
    `SocialCafe.rbxlx` → Alt+P → *Mettre à jour l'expérience existante* → Social
    Cafe DEV. **Everything below assumes this is done first** — several "still
    broken" reports this session were the live place simply being stale.
@@ -67,7 +68,31 @@ a **MicroProfiler pass** — peak concurrent NPCs is now ~90 on a full server.
 
 ---
 
-## 4. WHAT SHIPPED 2026-08-06 (PRs #87–#108)
+## 4. WHAT SHIPPED 2026-08-09 (PRs #110–#111)
+
+Launch-robustness sweep — both items were on the `KNOWN_ISSUES` blocking list.
+
+| Area | Change |
+| --- | --- |
+| **Analytics** | Custom events, both funnels and economy events now forward to Roblox. Studio deliberately does NOT report, so playtests cannot pollute the live funnel (#110) |
+| **Persistence** | Cross-server session locking: one server owns a save at a time, and the loser of a race refuses to write (#111) |
+| **Decision** | §7 settled by the owner as **(b) rush hours**; (a) is closed |
+
+Two findings from that sweep:
+
+1. **Roblox's `AnalyticsService` never throws — it only warns.** A malformed call
+   is accepted, warned about at most, then discarded, which looks exactly like a
+   funnel nobody entered. It takes exactly THREE custom fields and only under
+   `Enum.AnalyticsCustomFieldKeys` names; arbitrary keys do not warn in Studio and
+   simply never appear. And `LogEconomyEvent` arg #2 wants an EnumItem while arg
+   #6 wants a string. Measure that API before writing against it.
+2. **A test double can lie.** The in-memory DataStore built to exercise the lock
+   path shared table references with the live profile, so stored coins moved with
+   no write at all and a REFUSED save looked applied. A real DataStore serialises.
+   Deep-copy on both read and write, and always run a CONTROL — otherwise
+   "refused" and "nothing happened" are the same observation.
+
+## 4a. WHAT SHIPPED 2026-08-06 (PRs #87–#108)
 
 | Area | Change |
 | --- | --- |
@@ -124,6 +149,22 @@ sometimes opens on its start page; relaunch if the window title has no filename.
 previous session block a clean handshake), make sure Studio has a PLACE OPEN, and
 restart Claude Code. Restarting Claude Code alone does not fix it.
 
+**Verified 2026-08-09:** with Studio not running at all, killing the orphan
+`StudioMCP.exe` processes, deleting the stale `*.rbxlx.lock` files (they are
+gitignored build artifacts — check `git status` says so) and launching Studio
+fresh restored the bridge **without** restarting Claude Code.
+
+**Prefer a SECOND WINDOW to a relaunch.** `CloseMainWindow()` is simply declined —
+Studio stays up — so "close gracefully" in practice means `Stop-Process -Force`,
+which is what makes the next launch offer its recovery page. When the next place
+to open is a *different* file (e.g. `SocialCafe.tests.rbxlx` while
+`SocialCafe.rbxlx` is open), just launch it alongside and `set_active_studio` to
+the new id. Two windows are supported and cost nothing; a forced relaunch costs a
+round when the recovery page eats it.
+
+When you DO have to force-kill: the `.rbxlx` files are build artifacts, so losing
+unsaved in-memory Source patches (§5.5) is the desired outcome, not a loss.
+
 ### 5.2 `execute_luau` runs in an ISOLATED VM
 
 You **cannot** `require` the running game's service singletons. You **can**:
@@ -150,7 +191,7 @@ local r = TestEZ.TestBootstrap:run({ game.ReplicatedStorage.Tests }, TestEZ.Repo
 return string.format("%d passed, %d failed", r.successCount, r.failureCount)
 ```
 
-Current state: **118 passed, 0 failed.**
+Current state: **165 passed, 0 failed.**
 
 ### 5.4 MEASURING — the part that matters
 
@@ -183,7 +224,33 @@ and lift the mischief self-target guards to test them solo.
   needle as a **pattern** and has silently failed here.
 - **Assert the splice took.** A silent no-op replace has shipped a broken config.
 
-### 5.6 Traps that have bitten more than once
+### 5.6 Testing the DataStore path at all
+
+The local `.rbxlx` is **PlaceId 0**, so `DataService` logs "DataStore unavailable —
+running IN-MEMORY" and `store` is `nil`. Every persistence code path — loading,
+migration, session locking — is therefore **skipped entirely** in a normal Studio
+playtest. A green playtest says nothing about any of it.
+
+The way through is §5.5: patch the module Source **in memory** to inject a fake
+store. Anchor on `return DataStoreService:GetDataStore(STORE_NAME)` and return a
+table with `GetAsync` / `UpdateAsync` over a Lua table. That makes the real load,
+claim, heartbeat, refuse and release paths run for real.
+
+Two things this cost a round to learn:
+
+- **Deep-copy on read AND write, or the double lies.** A real DataStore
+  serialises; a naive mock hands the caller the same table it stores. The live
+  profile and the "stored" record then become the same object, so stored values
+  move with no write at all — which made a correctly REFUSED save look applied.
+- **Always run a control.** With no baseline, "the write was refused" and "no
+  write happened yet" produce identical output. Prove a normal write lands first
+  (the lock heartbeat advancing is a cleaner signal than any game value), then
+  change one thing.
+- Read results **before** stopping Play: attributes used as the observation
+  channel live on the Play DataModel and vanish with it. Kicking the last player
+  ends the session too.
+
+### 5.7 Traps that have bitten more than once
 
 - **Lua locals must be defined ABOVE their callers.** Run `selene` after moving
   any function.
@@ -197,7 +264,7 @@ and lift the mischief self-target guards to test them solo.
 - **Scripted edits to config tables:** a naive `s.index("}")` cut inside a type
   annotation and corrupted `Recipes.luau`. Anchor on unique text.
 
-### 5.7 Gates (identical to CI)
+### 5.8 Gates (identical to CI)
 
 `stylua --check .` + `selene .` (**unpiped**) + `rojo build` of **both**
 `default.project.json` and `test.project.json`. Branch off `main`, one
@@ -219,12 +286,13 @@ deliverable per PR, co-author to `Claude <noreply@anthropic.com>`.
    the online game abandoned (`ECONOMY_ANALYSIS` §2.3).
 5. **M3** — the "Name your café" prompt is a world `ProximityPrompt`, so Roblox
    renders it dead-centre. Needs a custom prompt style.
-6. ~~**Analytics is a console stub.**~~ **DONE 2026-08-09** — custom events, both
-   funnels and economy events forward to Roblox. Studio deliberately does not
-   report. That the events LAND on the dashboard still needs the published place.
-7. ~~**No ProfileStore session locking.**~~ **DONE 2026-08-09** — one server owns
-   a save at a time and the loser of a race refuses to write. What ProfileStore
-   would still add is versioned rollback; not a launch blocker.
+6. **Versioned rollback.** Session locking (#111) closed the two-servers race;
+   what remains is that a save corrupted by a BUG cannot be restored to an
+   earlier version. Lower risk than the race was, and not a launch blocker.
+
+**Closed 2026-08-09:** analytics reaching nobody (#110) and no cross-server
+session locking (#111). Both were on the `KNOWN_ISSUES` blocking list. Neither is
+fully proven until the place is published — see §3.
 
 ---
 
