@@ -5,6 +5,41 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Feature — 2026-08-09 — a forgotten shopping trip can no longer brick a save
+
+Owner, from the live game: *"i have 0 ingredients… maybe you can make one
+ingredient for coffee unlimited so player dont get stuck like me"*.
+
+The dead end is real. With `enforceIngredients` on, an empty pantry stops every
+cook — so a player who spent their coins on furniture and never visited the Market
+has a café that cannot produce, therefore cannot sell, therefore cannot earn its
+way out. Nothing on screen explains it; the shelves just read **OUT**.
+
+**Unlimited ingredients was the wrong shape of fix.** Espresso's margin is 2 coins
+(payout 5 − ingredients 3). Make its ingredients free and it becomes 5, i.e. 5.00
+coins per work-minute — better than every recipe up to level 8, inverting the
+ladder that `ECONOMY_STUDY_2026-08-09` §2 just verified as healthy.
+
+Instead: **a cook short of ingredients buys the shortfall at market price first**
+(`Kitchen.autoRestockIngredients`). The player still pays full price, so the
+economy is untouched — it only removes "you forgot to shop" as a way to brick a
+save. If coins are short too the cook still fails, which is an honest empty wallet
+that session gifts refill within minutes.
+
+Three details worth recording:
+
+- **Priced at the single-unit rate.** `MarketMath`'s bulk tiers make hand-shopping
+  strictly cheaper per unit, so this stays a safety net and never becomes the
+  optimal way to buy. A spec asserts it.
+- **It buys at job start, not during recipe selection.** `chooseFromPlan` runs its
+  predicate over every candidate, so buying there would stock recipes it then does
+  not pick. Selection only asks "could I afford this?"; `startPlanJob` pays.
+- **The purchase is re-checked before consuming.** Coins can be spent between
+  selection and job start, and `consume()` clamps at zero — so without the
+  re-check the job would quietly produce a serving out of ingredients the player
+  never had.
+
+
 ### Fix — 2026-08-09 — strip GUI out of imported Creator Store models
 
 Owner, from the LIVE game: the word **"Label"** floating in mid-air over their

@@ -9,6 +9,7 @@
 -- nothing", so enforcement can be introduced recipe-by-recipe.
 
 local Types = require(script.Parent.Parent.Types)
+local MarketMath = require(script.Parent.MarketMath)
 
 local IngredientMath = {}
 
@@ -65,6 +66,31 @@ function IngredientMath.consume(
 		pantry[item] = if left > 0 then math.floor(left) else nil
 	end
 	return pantry
+end
+
+-- What it would cost to buy JUST the missing amounts at market price, and what
+-- those amounts are.
+--
+-- The point is the softlock this removes. `enforceIngredients` is on, so an empty
+-- pantry stops every cook — and a player who spent their coins on furniture and
+-- never visited the Market is stuck with a café that cannot produce, cannot sell,
+-- and therefore cannot earn its way out. The owner hit exactly this on the live
+-- game. `KitchenService.TryAutoRestock` pays this cost from coins so a forgotten
+-- shopping trip is an inconvenience rather than a dead end.
+--
+-- Priced at the SINGLE-unit rate deliberately: buying by hand in bulk is cheaper
+-- (MarketMath's bulk tiers), so shopping ahead stays the better play and this
+-- never becomes the optimal way to buy.
+function IngredientMath.restockCost(
+	recipe: Types.RecipeDefinition,
+	pantry: { [string]: number }?
+): (number, { [string]: number })
+	local missing = IngredientMath.shortfall(recipe, pantry)
+	local cost = 0
+	for item, qty in missing do
+		cost += MarketMath.costFor(item, qty)
+	end
+	return cost, missing
 end
 
 return IngredientMath

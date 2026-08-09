@@ -25,6 +25,26 @@ local Kitchen = {
 	-- land in step 2, then this flips ON to make running dry actually stop a cook.
 	enforceIngredients = true,
 
+	-- ANTI-SOFTLOCK, added 2026-08-09 after the owner hit it on the live game.
+	--
+	-- With `enforceIngredients` on, an empty pantry stops every cook. A player who
+	-- spent their coins on furniture and never visited the Market ends up with a
+	-- café that cannot produce, so cannot sell, so cannot earn its way out. That is
+	-- a dead end, and nothing on screen explains it — the shelves just read "OUT".
+	--
+	-- When true, a cook that is short of ingredients BUYS the shortfall at market
+	-- price first. The player still pays full price, so the economy is untouched
+	-- (docs/ECONOMY_STUDY_2026-08-09.md balanced around ingredients costing what
+	-- they cost); it only removes "you forgot to shop" as a way to brick a save.
+	--
+	-- Shopping by hand stays strictly better: `IngredientMath.restockCost` prices
+	-- at the SINGLE-unit rate, while the Market's bulk tiers are cheaper per unit.
+	-- So this is a safety net, never the optimal way to buy.
+	--
+	-- If coins are short too, the cook still fails — that is a real empty wallet,
+	-- and session gifts refill it within minutes.
+	autoRestockIngredients = true,
+
 	-- New auto-production model (docs/CORE_LOOP_SPEC.md §4). Each producer staff
 	-- works `workMinutesBase + (level-1)*workMinutesPerLevel` minutes per hour
 	-- (Barista Lv1 = 15 → Lv10 = 60) and the player allocates those minutes across
