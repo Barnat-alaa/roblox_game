@@ -1538,6 +1538,21 @@ function CafeService.GetPlotOrigin(_self: any, player: Player): CFrame?
 	return if plot then plot.origin else nil
 end
 
+-- The doorway, a step INSIDE the café. `NpcNav` routes through this when
+-- PathfindingService finds no route, so a customer still uses the entrance
+-- instead of taking the straight line — which points through the front wall.
+--
+-- Z is +2 rather than 0 so the point sits past the threshold: aiming exactly AT
+-- the door plane leaves an NPC nudging the frame instead of stepping through.
+function CafeService.GetDoorPoint(_self: any, player: Player): Vector3?
+	local plot = plotByUser[player.UserId]
+	if not plot then
+		return nil
+	end
+	local width = Grid.PLOT_WIDTH * Grid.CELL_SIZE
+	return (plot.origin * CFrame.new(width * World.doorCenterFrac, 2, 2)).Position
+end
+
 -- Shared service-pass geometry. Kitchen staff use the inside point, while the
 -- waiter stays in the dining room and collects the finished dish outside.
 function CafeService.GetKitchenPass(_self: any, player: Player): (CFrame?, Vector3?, Vector3?)

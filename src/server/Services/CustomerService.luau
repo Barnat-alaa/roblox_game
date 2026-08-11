@@ -793,9 +793,17 @@ end
 -- Walk routing around collidable furniture, straight-line + teleport recovery
 -- as fallback — shared with staff via NpcNav.
 local function walkTo(cust: ActiveCustomer, target: Vector3)
+	-- `via` is the doorway. It is only USED when PathfindingService finds no
+	-- route (NpcNav.walkTo), and it is what keeps a customer entering through the
+	-- door instead of taking the straight line — which, from the street to a
+	-- seat, runs through the front wall. Owner, from the live game: "some npc
+	-- dont enter from the door they go through the walls".
+	local owner = Players:GetPlayerByUserId(cust.userId)
+	local door = if owner and CafeService then CafeService:GetDoorPoint(owner) else nil
 	NpcNav.walkTo(cust.model, cust.humanoid, cust.root, target, {
 		baseHip = cust.baseHip,
 		straightTimeout = WALK_TIMEOUT,
+		via = door,
 		cancelled = function()
 			return cust.leaving
 		end,

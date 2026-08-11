@@ -5,6 +5,56 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fix — 2026-08-11 — NPCs stop walking through walls
+
+Owner, from the live game: *"some npc dont enter from the door they go through
+the walls"*.
+
+`NpcNav` had **two escape hatches that ignored geometry completely**:
+
+```
+path fails    -> moveToward(target)    -- straight line, through the wall
+leg times out -> model:PivotTo(target) -- teleport, through the wall
+```
+
+A café seat is on the far side of a wall from the street, so when
+`PathfindingService:ComputeAsync` found no route the customer beelined at the
+front wall, wedged against it, timed out, and was then **teleported inside**. The
+door was never the problem — the leaf is deliberately non-collidable so it can
+never trap anyone. The usual trigger is furniture: `blocksWalk` pieces get
+`CanCollide = true`, and a 6-cell / 24-stud service counter across the entry
+corridor genuinely leaves no route.
+
+Three changes:
+
+- **A raycast guard.** `blockedBetween` asks whether solid world geometry stands
+  between here and the goal. The last-resort teleport now refuses when it does —
+  `walkTo` returns false and the caller gives up on the trip. A customer quietly
+  leaving reads far better than one strolling through brickwork.
+- **A `via` waypoint.** When pathfinding fails, customers route through the
+  doorway first (`CafeService.GetDoorPoint`) and then to the seat, so they still
+  use the entrance even when the navmesh has given up.
+- **The leg-timeout hop is guarded but never aborts.** That branch runs on the
+  SUCCESS path — a route existed, one leg was just slow — so giving up there would
+  turn a slow customer into a lost sale. Blocked simply means "skip the hop and
+  keep walking"; not teleporting is enough to fix what players see.
+
+One trap caught while re-reading the diff: **a raycast ignores collision groups.**
+NPCs are on a group that does not collide with each other, so the first version
+would have hit the customer queueing in front and reported a wall that was not
+there — making NPCs abandon routes they could actually walk. The cast now excludes
+`Customers`, `Staff`, `Pedestrians` and every player character, so only real world
+geometry counts.
+
+**Verified:** 172 passed, 0 failed; stylua, selene and both rojo builds clean.
+
+⚠️ **Not verified in a running game.** Studio auto-updated mid-session and Play
+would no longer start, and the café is built at runtime so the geometry cannot be
+raycast in Edit mode. The change only alters already-degraded paths (pathfinding
+failed, or a leg timed out) and the worst case is an NPC walking away instead of
+teleporting — but watching customers actually enter is still owner-verification.
+
+
 ### Tooling — 2026-08-09 — catch HUD art that only the owner can see
 
 A player screenshot showed **every HUD icon as a broken square** while the owner's
