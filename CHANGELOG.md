@@ -5,6 +5,36 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Tooling — 2026-08-09 — catch HUD art that only the owner can see
+
+A player screenshot showed **every HUD icon as a broken square** while the owner's
+own client showed them perfectly. The assets were PRIVATE: Roblox serves the owner
+the real thumbnail because they own it, and everyone else a placeholder.
+
+Two things made this survive a previous fix and stay invisible:
+
+1. **The earlier fix reasoned wrongly.** `Config/Graphics` moved the icons from
+   `rbxassetid://` to `rbxthumb://` on the stated grounds that "Roblox serves the
+   rendered thumbnail of an approved asset publicly". It does not — `rbxthumb://`
+   respects the same permissions. The change only fixed it for the one account
+   that owns the art, which is exactly why it looked solved for three rounds.
+2. **It cannot be detected from inside the game.** A private asset's `rbxthumb://`
+   request SUCCEEDS — it loads the grey placeholder — so `ImageLabel.IsLoaded` is
+   `true` and the letter-glyph fallback never fires. The player just stares at a
+   broken square. `HttpService` cannot query roblox.com, so the server cannot
+   check either.
+
+The only honest test is from OUTSIDE the owner's account. `tools/check_ui_assets.py`
+asks Roblox's public thumbnail API anonymously and flags any asset that returns the
+shared placeholder image, printing a configure link for each. Exit code 1 if any
+fail, so CI can gate on it.
+
+Proof it works: four different icons were returning the byte-identical URL
+`t0.rbxcdn.com/180DAY-e5bef317…`, which is impossible unless it is a placeholder.
+On first run after the owner published the art, it correctly found **7 of 20 still
+private** — Reputation, Goals, Trophies, Music, Pantry, PlateSquare, PlateRound.
+
+
 ### Feature — 2026-08-09 — a forgotten shopping trip can no longer brick a save
 
 Owner, from the live game: *"i have 0 ingredients… maybe you can make one
