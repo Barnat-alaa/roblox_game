@@ -237,11 +237,20 @@ local function chooseFromPlan(
 				local _, available = KitchenService:GetStockCounts(data, recipeId, now)
 				local room = Kitchen.maxStockPerRecipe - available - incomingFor(kitchen, recipeId)
 				local remaining = target * boost - made
+				-- Eligible if the pantry HAS the ingredients, or coins could cover
+				-- the shortfall. Deliberately only a check: the purchase happens in
+				-- startPlanJob, because this predicate runs over every candidate and
+				-- buying here would stock recipes it then does not pick.
+				local affordable = IngredientMath.has(recipe, data.pantry)
+				if not affordable and Kitchen.autoRestockIngredients then
+					local cost = IngredientMath.restockCost(recipe, data.pantry)
+					affordable = cost > 0 and data.coins >= cost
+				end
 				if
 					remaining > bestRemaining
 					and (minutes :: number) <= workLeft + 0.001
 					and room >= 1
-					and IngredientMath.has(recipe, data.pantry)
+					and affordable
 				then
 					best = recipe
 					bestRole = role
@@ -265,6 +274,19 @@ local function startPlanJob(
 	now: number
 )
 	local minutes = tonumber(recipe.productionMinutes) or 1
+	-- Buy the shortfall first if there is one (Kitchen.autoRestockIngredients), so
+	-- a player who never visited the Market cannot end up with a cafe that is
+	-- unable to produce, sell, or earn its way out.
+	if Kitchen.enforceIngredients and not IngredientMath.has(recipe, data.pantry) then
+		KitchenService:TryAutoRestock(player, data, recipe)
+		-- Re-check rather than assume. chooseFromPlan already screened for
+		-- affordability, but coins can be spent between selection and here, and
+		-- consume() clamps at zero — so without this the job would quietly produce
+		-- a serving out of ingredients the player never had.
+		if not IngredientMath.has(recipe, data.pantry) then
+			return
+		end
+	end
 	IngredientMath.consume(recipe, data.pantry)
 	local h = roleHour(player.UserId, role, now)
 	h.minutesUsed += minutes

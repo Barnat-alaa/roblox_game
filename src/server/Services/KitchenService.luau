@@ -1158,6 +1158,44 @@ function KitchenService.ConsumeSpecific(
 	return true, payout
 end
 
+-- Buy the shortfall so a forgotten shopping trip cannot brick a save
+-- (Kitchen.autoRestockIngredients). Returns true if the pantry can now cook it.
+--
+-- Order matters: coins are spent BEFORE the pantry is credited, so a failed debit
+-- can never hand out free ingredients. The player pays full single-unit market
+-- price, so this changes no balance — buying in bulk by hand is still cheaper.
+function KitchenService.TryAutoRestock(
+	_self: any,
+	player: Player,
+	data: Types.PlayerData,
+	recipe: Types.RecipeDefinition
+): boolean
+	if not Kitchen.autoRestockIngredients or not Kitchen.enforceIngredients then
+		return false
+	end
+	if typeof(data.pantry) ~= "table" then
+		(data :: any).pantry = {}
+	end
+	local cost, missing = IngredientMath.restockCost(recipe, data.pantry)
+	if next(missing) == nil then
+		return true -- nothing was actually missing
+	end
+	if cost <= 0 or not EconomyService then
+		return false
+	end
+	if not EconomyService:TrySpendCoins(player, cost, "auto_restock") then
+		return false -- genuinely broke; session gifts will refill within minutes
+	end
+	for item, qty in missing do
+		data.pantry[item] = (tonumber(data.pantry[item]) or 0) + qty
+	end
+	Remotes.event("Notify"):FireClient(player, {
+		kind = "restocked",
+		text = string.format("Bought %d coins of ingredients for %s", cost, recipe.displayName),
+	})
+	return true
+end
+
 function KitchenService.IsCooking(_self: any, player: Player, instanceId: string): boolean
 	local data = DataService:GetProfile(player)
 	if not data then
@@ -1201,7 +1239,11 @@ local function handleStartCook(player: Player, instanceId: unknown, recipeId: un
 	-- Pantry gate. Checked BEFORE the coin spend so a shortfall stops the cook
 	-- cleanly; the actual decrement happens AFTER the spend succeeds (below) so a
 	-- failed debit never eats ingredients. Dormant until Kitchen.enforceIngredients.
-	if Kitchen.enforceIngredients and not IngredientMath.has(recipe, data.pantry) then
+	if
+		Kitchen.enforceIngredients
+		and not IngredientMath.has(recipe, data.pantry)
+		and not KitchenService:TryAutoRestock(player, data, recipe)
+	then
 		Remotes.event("Notify")
 			:FireClient(player, { kind = "error", reason = "out_of_ingredients" })
 		return

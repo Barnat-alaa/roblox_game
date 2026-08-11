@@ -8,6 +8,7 @@ return function()
 	local IngredientMath = require(ReplicatedStorage.Shared.Utilities.IngredientMath)
 	local Ingredients = require(ReplicatedStorage.Shared.Config.Ingredients)
 	local Recipes = require(ReplicatedStorage.Shared.Config.Recipes)
+	local MarketMath = require(ReplicatedStorage.Shared.Utilities.MarketMath)
 
 	local function recipeWith(ingredients: { [string]: number }?): any
 		return {
@@ -133,6 +134,57 @@ return function()
 				expect(def.unlockLevel >= 1).to.equal(true)
 				expect(def.unitPrice > 0).to.equal(true)
 			end
+		end)
+	end)
+
+	describe("IngredientMath.restockCost", function()
+		-- The anti-softlock path: an empty pantry must be BUYABLE, and buying by
+		-- hand must stay cheaper so this never becomes the optimal way to shop.
+		it("is zero for a pantry that already has everything", function()
+			local recipe = Recipes.espresso
+			local full = table.clone(recipe.ingredients)
+			local cost, missing = IngredientMath.restockCost(recipe, full)
+			expect(cost).to.equal(0)
+			expect(next(missing)).to.equal(nil)
+		end)
+
+		it("prices only the MISSING amounts, not a full restock", function()
+			local recipe = Recipes.espresso
+			-- Hold exactly one ingredient in full, lack the rest.
+			local partial = table.clone(recipe.ingredients)
+			local dropped = false
+			for item in recipe.ingredients do
+				if dropped then
+					partial[item] = nil
+				end
+				dropped = true
+			end
+			local costPartial = IngredientMath.restockCost(recipe, partial)
+			local costEmpty = IngredientMath.restockCost(recipe, {})
+			expect(costEmpty > costPartial).to.equal(true)
+			expect(costPartial > 0).to.equal(true)
+		end)
+
+		it("costs something real for an empty pantry", function()
+			local cost, missing = IngredientMath.restockCost(Recipes.espresso, {})
+			expect(cost > 0).to.equal(true)
+			expect(next(missing)).never.to.equal(nil)
+		end)
+
+		it("treats a nil pantry as empty rather than erroring", function()
+			local cost = IngredientMath.restockCost(Recipes.espresso, nil)
+			expect(cost > 0).to.equal(true)
+		end)
+
+		it("is never cheaper than buying the same units by hand in bulk", function()
+			-- Bulk tiers must stay the better deal, or auto-restock becomes the
+			-- optimal shopping strategy instead of a safety net.
+			local cost = IngredientMath.restockCost(Recipes.espresso, {})
+			local byHand = 0
+			for item, qty in Recipes.espresso.ingredients do
+				byHand += MarketMath.costFor(item, qty)
+			end
+			expect(cost).to.equal(byHand)
 		end)
 	end)
 end
